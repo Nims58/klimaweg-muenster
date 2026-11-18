@@ -1,0 +1,32 @@
+{
+  "name": "muenster-weatherwise-cycling",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "WeatherWise Cycling - weather-adaptive bicycle route planning for central Münster",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "brouter": "cd brouter-web-standalone.0.18.1/standalone && java -Xmx64M -Xms32M -DmaxRunningTime=300 -Djava.net.preferIPv4Stack=true -cp ../brouter.jar btools.server.RouteServer ../segments4 ../profiles2 ../customprofiles 17777 1 127.0.0.1"
+  },
+  "dependencies": {
+    "@arcgis/core": "^5.2.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.70.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.7"
+  }
+}
