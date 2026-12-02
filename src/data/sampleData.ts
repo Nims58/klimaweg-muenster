@@ -1,7 +1,5 @@
 import type { MapLayer } from "@/types";
 import {
-  sampleBuildings,
-  sampleGreenInfrastructure,
   sampleHazardAreas,
   sampleRouteAlternatives,
 } from "./sampleLayers";
@@ -9,24 +7,39 @@ import {
 /**
  * Layer catalogue for the map.
  *
- * Each layer carries a `data` FeatureCollection and a `isPlaceholder`
- * flag so the UI can clearly label sample data. Toggle visibility is
- * handled by the map components.
+ * Real data (GeoJSON files in `public/data/`, served by the Vite dev server):
+ *  - bicycle-network: OSMnx bike network with shade/flood/ice attributes,
+ *                     served as a hosted ArcGIS FeatureServer layer
+ *  - green-infrastructure: NDVI-derived tree canopy patches (trees.geojson)
+ *  - buildings: ALB/ADNW building footprints along Münster roads
+ *               (buildings_along_munster_roads.geojson, ~54k features →
+ *               rendered via vector tiling)
+ *
+ * Placeholder layers (illustrative, pending the geospatial analysis backend):
+ *  - hazard-areas (Rainfall), route-alternatives (Temperature)
  */
 export const MAP_LAYERS: MapLayer[] = [
   {
-    id: "buildings",
-    label: "Buildings",
-    description: "Buildings used for shade estimation",
-    isPlaceholder: true,
-    data: sampleBuildings,
+    id: "bicycle-network",
+    label: "Bicycle network",
+    description: "Bike network with shade/flood/ice (OSMnx)",
+    isPlaceholder: false,
+    service:
+      "https://services1.arcgis.com/W47q82gM5Y2xNen1/arcgis/rest/services/muenster_bike_routes/FeatureServer/0",
   },
   {
     id: "green-infrastructure",
     label: "Trees",
-    description: "Trees and green space",
-    isPlaceholder: true,
-    data: sampleGreenInfrastructure,
+    description: "Tree canopy patches (NDVI)",
+    isPlaceholder: false,
+    url: "/data/trees.geojson",
+  },
+  {
+    id: "buildings",
+    label: "Buildings",
+    description: "Building footprints (ALB/ADNW)",
+    isPlaceholder: false,
+    url: "/data/buildings_along_munster_roads.geojson",
   },
   {
     id: "hazard-areas",

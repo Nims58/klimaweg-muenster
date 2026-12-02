@@ -94,7 +94,12 @@ export interface RouteComparison {
 /* Map layers                                                          */
 /* ------------------------------------------------------------------ */
 
-export type LayerId = "buildings" | "green-infrastructure" | "hazard-areas" | "route-alternatives";
+export type LayerId =
+  | "bicycle-network"
+  | "buildings"
+  | "green-infrastructure"
+  | "hazard-areas"
+  | "route-alternatives";
 
 export interface MapLayer {
   id: LayerId;
@@ -102,7 +107,24 @@ export interface MapLayer {
   description: string;
   /** True when the layer is backed by real data; false = placeholder. */
   isPlaceholder: boolean;
-  data: FeatureCollection;
+  /**
+   * Static GeoJSON data for small/medium layers, rendered as individual
+   * ArcGIS graphics.
+   */
+  data?: FeatureCollection;
+  /**
+   * URL of a GeoJSON file for large layers. Fetched once and rendered via
+   * vector tiling (geojson-vt) instead of one Graphic per feature, which
+   * keeps the map responsive with tens of thousands of features.
+   */
+  url?: string;
+  /**
+   * URL of an ArcGIS FeatureServer layer. Rendered as a native
+   * `FeatureLayer` with a simple renderer, so the map service streams
+   * tiles on demand (no client-side download / indexing of the whole
+   * dataset). Takes precedence over `url` when both are set.
+   */
+  service?: string;
 }
 
 /* ------------------------------------------------------------------ */

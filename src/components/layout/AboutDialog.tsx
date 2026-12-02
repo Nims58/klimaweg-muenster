@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { APP_NAME, APP_LOCATION_LABEL, APP_VERSION, STUDY_AREA } from "@/config/map";
+import { APP_NAME, APP_LOCATION_LABEL } from "@/config/map";
 import { Button } from "@/components/ui/Button";
 
 /**

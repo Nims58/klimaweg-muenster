@@ -5,107 +5,11 @@ import type { FeatureCollection, LineString, Position } from "geojson";
  *
  * IMPORTANT: these are *illustrative* geometries for UI development.
  * They are not derived from OpenStreetMap and do not represent real
- * building footprints, trees or flood hazard areas.
+ * flood hazard areas.
  *
- * A future step will replace each placeholder with real data (OSM,
- * OSMnx, city GIS, DWD flood maps, etc.).
+ * Real data layers (buildings, trees, bicycle network) are loaded from
+ * GeoJSON files in `public/data/` — see `src/data/sampleData.ts`.
  */
-
-/* ------------------------------------------------------------------ */
-/* Building footprints (placeholder polygons)                          */
-/* ------------------------------------------------------------------ */
-
-const buildingCoords: [number, number][][] = [
-  // A block of buildings near the Promenade
-  [
-    [7.6375, 51.9495],
-    [7.6395, 51.9495],
-    [7.6395, 51.9505],
-    [7.6375, 51.9505],
-    [7.6375, 51.9495],
-  ],
-  // Buildings near the Aasee east bank
-  [
-    [7.636, 51.947],
-    [7.638, 51.947],
-    [7.638, 51.948],
-    [7.636, 51.948],
-    [7.636, 51.947],
-  ],
-  // University quarter block
-  [
-    [7.631, 51.95],
-    [7.633, 51.95],
-    [7.633, 51.951],
-    [7.631, 51.951],
-    [7.631, 51.95],
-  ],
-  // Altstadt block
-  [
-    [7.625, 51.952],
-    [7.627, 51.952],
-    [7.627, 51.953],
-    [7.625, 51.953],
-    [7.625, 51.952],
-  ],
-];
-
-export const sampleBuildings: FeatureCollection = {
-  type: "FeatureCollection",
-  features: buildingCoords.map((coords, i) => ({
-    type: "Feature" as const,
-    id: `bldg-${i}`,
-    properties: {
-      name: "Building footprint (sample)",
-      source: "placeholder",
-    },
-    geometry: { type: "Polygon", coordinates: [coords] } as any,
-  })),
-};
-
-/* ------------------------------------------------------------------ */
-/* Green infrastructure (tree clusters as small polygons/circles)      */
-/* ------------------------------------------------------------------ */
-
-const greenCoords: [number, number][][] = [
-  // Aasee shoreline green strip (west side)
-  [
-    [7.6338, 51.946],
-    [7.636, 51.9462],
-    [7.636, 51.9478],
-    [7.6338, 51.9478],
-    [7.6338, 51.946],
-  ],
-  // Tree-lined section along the Promenade
-  [
-    [7.64, 51.9505],
-    [7.644, 51.9505],
-    [7.644, 51.9512],
-    [7.64, 51.9512],
-    [7.64, 51.9505],
-  ],
-  // University park area
-  [
-    [7.629, 51.9495],
-    [7.6315, 51.9495],
-    [7.6315, 51.9505],
-    [7.629, 51.9505],
-    [7.629, 51.9495],
-  ],
-];
-
-export const sampleGreenInfrastructure: FeatureCollection = {
-  type: "FeatureCollection",
-  features: greenCoords.map((coords, i) => ({
-    type: "Feature" as const,
-    id: `green-${i}`,
-    properties: {
-      name: "Green infrastructure (sample)",
-      source: "placeholder",
-    },
-    geometry: { type: "Polygon", coordinates: [coords] } as any,
-  })),
-};
 
 /* ------------------------------------------------------------------ */
 /* Heavy-rain hazard areas (illustrative polygons)                     */

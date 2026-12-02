@@ -66,6 +66,7 @@ If the BRouter server is not running, the app falls back to illustrative sample 
 | Mapping | ArcGIS Maps SDK for JavaScript v5 (`@arcgis/core`) |
 | Routing | BRouter 1.6.3 (standalone, Java 17) |
 | Utility | clsx + tailwind-merge |
+| Vector tiling | geojson-vt (for large GeoJSON layers) |
 
 ---
 
@@ -81,7 +82,11 @@ KlimaWeg/
 ├── .env / .env.example         # VITE_MAP_STYLE, VITE_BROUTER_URL
 ├── brouter-web-standalone.0.18.1/  # BRouter routing engine (Java, OSM segments4)
 ├── public/
-│   └── robots.txt
+│   ├── robots.txt
+│   └── data/                   # Real GeoJSON data layers (served statically by Vite)
+│       ├── bikes-trimmed.geojson            # OSM bicycle network (2,769 features)
+│       ├── trees.geojson                    # NDVI tree canopy (826 features)
+│       └── buildings_along_munster_roads.geojson  # ALB/ADNW buildings (~54k features)
 │
 ├── src/
 │   ├── main.tsx                # React entry point
@@ -96,8 +101,8 @@ KlimaWeg/
 │   │
 │   ├── data/
 │   │   ├── weatherScenarios.ts # 4 scenario definitions (fastest, cool, grip, flood)
-│   │   ├── sampleLayers.ts     # Placeholder GeoJSON for map layers + route geometries
-│   │   ├── sampleData.ts       # Layer catalogue (wraps sampleLayers into MapLayer[])
+│   │   ├── sampleLayers.ts     # Placeholder GeoJSON (rainfall, temperature) for map layers
+│   │   ├── sampleData.ts       # Layer catalogue: real data (bikes, trees, buildings) + placeholders
 │   │   └── sampleRoutes.ts     # Mock places + route comparison builder
 │   │
 │   ├── hooks/
@@ -107,7 +112,8 @@ KlimaWeg/
 │   │   ├── utils.ts            # cn() class merger
 │   │   ├── format.ts           # Format helpers (distance, minutes, delta, percent, score)
 │   │   ├── brouter.ts          # BRouter HTTP API client (fetch routes from BRouter server)
-│   │   └── geocode.ts          # OSM Nominatim geocoding (forward + reverse, Münster-biased)
+│   │   ├── geocode.ts          # OSM Nominatim geocoding (forward + reverse, Münster-biased)
+│   │   └── vectorTileLayer.ts  # Vector-tiled GeoJSON renderer (geojson-vt) for large layers
 │   │
 │   └── components/
 │       ├── layout/
@@ -151,7 +157,10 @@ KlimaWeg/
 | "Use my location" | `RoutePlanner.tsx` → `handleUseMyLocation` | **Real** — browser geolocation + Nominatim reverse geocoding |
 | Environmental indicators (shade %, surface score, hazard exposure) | `src/data/sampleRoutes.ts` / `useApp.ts` | Illustrative placeholders — pending geospatial analysis backend |
 | Route explanations ("Why this route?") | `useApp.ts` → `brouterToRoute()` | Generic per scenario (no per-route analysis) |
-| Map layers (buildings, green infra, hazards, route alternatives) | `src/data/sampleLayers.ts` | Placeholder GeoJSON, not real datasets |
+| Map layers — Bicycle network | `public/data/bikes-trimmed.geojson` (OSM) | **Real** — 2,769 bike-relevant road segments |
+| Map layers — Tree canopy | `public/data/trees.geojson` (NDVI) | **Real** — 826 vegetation patches |
+| Map layers — Buildings | `public/data/buildings_along_munster_roads.geojson` (ALB/ADNW) | **Real** — ~54k footprints, rendered via vector tiling (geojson-vt) |
+| Map layers — Rainfall / Temperature | `src/data/sampleLayers.ts` | Placeholder — pending geospatial analysis backend |
 | Departure time | `DepartureTimeSelector.tsx` | Captured in state but not used by routing |
 
 ### BRouter scenario → profile mapping
@@ -188,7 +197,7 @@ The data layer is designed so a future Python API (OSMnx / GeoPandas / Shapely /
 - `explanation` (per-scenario title + bullets)
 - `scenarioId`
 
-**3. Map layers** — `src/data/sampleData.ts` → `MAP_LAYERS` is a `MapLayer[]` where each layer carries a `FeatureCollection` and an `isPlaceholder` flag. A future backend could serve real GeoJSON for each layer (e.g., OSMnx bicycle network, building footprints from OSM, DWD flood hazard raster→polygon, etc.).
+**3. Map layers** — `src/data/sampleData.ts` → `MAP_LAYERS` is a `MapLayer[]` where each layer carries either inline `data` (small GeoJSON, rendered as individual ArcGIS graphics) or a `url` (large GeoJSON, rendered via vector tiling with `geojson-vt`). Real data: bicycle network (OSM, 2.8k features), tree canopy (NDVI, 826 features), buildings (ALB/ADNW, 54k features). Placeholder: rainfall, temperature — to be served by a future backend.
 
 **4. Places** — `src/lib/geocode.ts` uses OSM Nominatim for live place search (forward + reverse geocoding), biased to Münster. `SAMPLE_PLACES` in `src/data/sampleRoutes.ts` provides default origin/destination on first load.
 
@@ -201,7 +210,7 @@ The data layer is designed so a future Python API (OSMnx / GeoPandas / Shapely /
 1. **No weather-aware re-routing** — BRouter computes base routes; shade/surface/hazard adjustments are not yet applied. The "weather-adapted" route currently uses a different BRouter profile (e.g., `trekking`) but no actual environmental data is considered.
 2. **No live weather** — Scenarios are user-selected what-if conditions. No DWD API integration.
 3. **Nominatim rate limit** — Place search uses OSM Nominatim (free, ≤ 1 req/s). Heavy use may be throttled. Results are biased to Münster via viewbox + query suffix.
-4. **Placeholder spatial data** — Building footprints, tree clusters, and hazard areas are illustrative polygons, not real datasets.
+4. **Rainfall / Temperature layers** — Placeholder layers pending the geospatial analysis backend (DWD, WMO, etc.). Buildings, trees, and bicycle network use real data.
 5. **No time-dependent routing** — Departure time is captured but not used by routing.
 6. **Single route pair** — Only two routes (fastest + one weather-adapted) are shown per scenario. A future backend could return multiple alternatives.
 7. **No 3D / shadow rendering** — pvlib-based solar shadow analysis is a future feature; the "shaded percentage" indicator is a static mock value.

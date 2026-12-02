@@ -45,7 +45,7 @@ export function LayerControl({ visibility, onToggle, className }: LayerControlPr
               {layer.description}
               {layer.isPlaceholder && (
                 <Chip tone="neutral" className="px-1.5 py-0 text-[10px]">
-                  {/* sample */}
+                  sample
                 </Chip>
               )}
             </p>

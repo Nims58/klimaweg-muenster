@@ -8,12 +8,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "convert:bike": "node scripts/graphml-to-geojson.cjs",
     "brouter": "cd brouter-web-standalone.0.18.1/standalone && java -Xmx64M -Xms32M -DmaxRunningTime=300 -Djava.net.preferIPv4Stack=true -cp ../brouter.jar btools.server.RouteServer ../segments4 ../profiles2 ../customprofiles 17777 1 127.0.0.1"
   },
   "dependencies": {
     "@arcgis/core": "^5.2.1",
     "clsx": "^2.1.1",
+    "geojson-vt": "^5.0.4",
     "lucide-react": "^1.70.0",
+    "proj4": "^2.23.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.4.0"
@@ -21,6 +24,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/geojson": "^7946.0.16",
+    "@types/geojson-vt": "^3.2.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

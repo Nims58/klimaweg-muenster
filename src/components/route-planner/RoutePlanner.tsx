@@ -3,7 +3,6 @@ import { RotateCcw } from "lucide-react";
 import type { AppApi } from "@/hooks/useApp";
 import type { Place } from "@/types";
 import { RoutePlanningPanel } from "./RoutePlanningPanel";
-import { DepartureTimeSelector } from "./DepartureTimeSelector";
 import { WeatherScenarioSelector } from "./WeatherScenarioSelector";
 import { RouteResults } from "@/components/route-results/RouteResults";
 import { RouteExplanation } from "@/components/route-results/RouteExplanation";
@@ -30,7 +29,6 @@ export function RoutePlanner({ app }: { app: AppApi }) {
     setOrigin,
     setDestination,
     setScenario,
-    setDepartureTime,
     selectRoute,
     swapOriginDestination,
     reset,

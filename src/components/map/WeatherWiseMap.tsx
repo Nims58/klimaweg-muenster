@@ -4,6 +4,7 @@ import Map from "@arcgis/core/Map";
 import MapView from "@arcgis/core/views/MapView";
 import Basemap from "@arcgis/core/Basemap";
 import WebTileLayer from "@arcgis/core/layers/WebTileLayer";
+import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Polyline from "@arcgis/core/geometry/Polyline";
@@ -11,6 +12,7 @@ import Polygon from "@arcgis/core/geometry/Polygon";
 import { INITIAL_VIEW, MAP_STYLE_URL, MAP_CREDIT, STUDY_AREA } from "@/config/map";
 import type { LayerId, LineString } from "@/types";
 import { MAP_LAYERS } from "@/data/sampleData";
+import { VectorTileLayer, type ArcgisClasses, type TileStyle } from "@/lib/vectorTileLayer";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,8 +25,11 @@ import { cn } from "@/lib/utils";
  *     alternative = dashed muted grey (visible but subdued)
  *   Distinguishable without colour alone (solid vs dashed).
  * - Origin (green) / destination (dark) point markers.
- * - Sample data layers (bicycle network, buildings, green infra, hazards,
- *   route alternatives) toggled via `layerVisibility`.
+ * - Data layers toggled via `layerVisibility`:
+ *     - Large GeoJSON layers (buildings, bicycle network) are rendered via
+ *       vector tiling (geojson-vt) for performance.
+ *     - Small GeoJSON layers (tree canopy, placeholders) are rendered as
+ *       individual ArcGIS graphics.
  * - Zoom in / zoom out / return-to-study-area controls.
  *
  * The MapView is created once on mount; prop changes only update graphics
@@ -39,37 +44,41 @@ interface WeatherWiseMapProps {
   layerVisibility: Record<LayerId, boolean>;
 }
 
-/** Per-layer styling for the sample data layers. */
-const LAYER_STYLE: Record<LayerId, { symbol: any }> = {
-  buildings: {
-    symbol: {
-      type: "simple-fill",
-      color: "#cbd5e1",
-      outline: { color: "#94a3b8", width: 1 },
-    },
+/** Per-layer styling for data layers (lines / fills). */
+const LAYER_STYLE: Record<LayerId, TileStyle> = {
+  "bicycle-network": {
+    line: { type: "simple-line", color: "#0ea5e9", width: 2, cap: "round" } as any,
   },
   "green-infrastructure": {
-    symbol: {
+    fill: {
       type: "simple-fill",
       color: "#86efac",
       outline: { color: "#22c55e", width: 1 },
-    },
+    } as any,
+  },
+  buildings: {
+    fill: {
+      type: "simple-fill",
+      color: "#cbd5e1",
+      outline: { color: "#94a3b8", width: 0.5 },
+    } as any,
   },
   "hazard-areas": {
-    symbol: {
+    fill: {
       type: "simple-fill",
       color: "#93c5fd",
       outline: { color: "#2563eb", width: 1 },
-    },
+    } as any,
   },
   "route-alternatives": {
-    symbol: { type: "simple-line", color: "#94a3b8", width: 2, style: "dash" },
+    line: { type: "simple-line", color: "#94a3b8", width: 2, style: "dash" } as any,
   },
 };
 
 /** Convert a GeoJSON feature to an ArcGIS Graphic (or null). */
 function featureToGraphic(feature: any, layerId: LayerId): Graphic | null {
   const geometry = feature.geometry;
+  const style = LAYER_STYLE[layerId];
   if (!geometry) return null;
 
   if (geometry.type === "LineString") {
@@ -77,14 +86,18 @@ function featureToGraphic(feature: any, layerId: LayerId): Graphic | null {
       paths: [geometry.coordinates as number[][]],
       spatialReference: { wkid: 4326 },
     });
-    return new Graphic({ geometry: polyline, symbol: LAYER_STYLE[layerId].symbol });
+    const symbol = style.line;
+    if (!symbol) return null;
+    return new Graphic({ geometry: polyline, symbol });
   }
   if (geometry.type === "Polygon") {
     const polygon = new Polygon({
       rings: geometry.coordinates as number[][][],
       spatialReference: { wkid: 4326 },
     });
-    return new Graphic({ geometry: polygon, symbol: LAYER_STYLE[layerId].symbol });
+    const symbol = style.fill;
+    if (!symbol) return null;
+    return new Graphic({ geometry: polygon, symbol });
   }
   if (geometry.type === "Point") {
     const [x, y] = geometry.coordinates as [number, number];
@@ -95,11 +108,17 @@ function featureToGraphic(feature: any, layerId: LayerId): Graphic | null {
         style: "circle",
         size: 8,
         color: "#334155",
-      },
+      } as any,
     });
   }
   return null;
 }
+
+const ARC_GIS_CLASSES: ArcgisClasses = {
+  Polyline,
+  Polygon,
+  Graphic,
+};
 
 export function WeatherWiseMap({
   selectedRouteGeometry,
@@ -114,8 +133,12 @@ export function WeatherWiseMap({
   const alternativeGraphicRef = useRef<any>(null);
   const originMarkerRef = useRef<any>(null);
   const destMarkerRef = useRef<any>(null);
-  /** Grouped graphics per layer id, for show/hide toggling. */
+  /** Grouped graphics per layer id (for small/static layers). */
   const layerGraphicsRef = useRef<Record<LayerId, any[]>>({} as any);
+  /** Vector-tiled layers (for large GeoJSON files). */
+  const tileLayersRef = useRef<Partial<Record<LayerId, VectorTileLayer>>>({});
+  /** Native ArcGIS FeatureLayers (for hosted FeatureServer layers). */
+  const serviceLayersRef = useRef<Partial<Record<LayerId, any>>>({});
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -144,7 +167,13 @@ export function WeatherWiseMap({
           zoom: INITIAL_VIEW.zoom,
         });
         viewRef.current = view;
-        await view.when();
+        // Wait for the view to be ready, but don't block on basemap load.
+        // The basemap tiles load asynchronously in the background; a slow or
+        // failing tile service shouldn't block the rest of the map UI.
+        await Promise.race([
+          view.when(),
+          new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+        ]);
         if (!cancelled) setMapReady(true);
       } catch (err: any) {
         if (!cancelled) {
@@ -155,6 +184,19 @@ export function WeatherWiseMap({
 
     return () => {
       cancelled = true;
+      // Destroy all vector-tiled layers.
+      for (const layer of Object.values(tileLayersRef.current)) {
+        layer?.destroy();
+      }
+      tileLayersRef.current = {};
+      // Remove all native FeatureLayers from the map.
+      const map = viewRef.current?.map;
+      if (map) {
+        for (const layer of Object.values(serviceLayersRef.current)) {
+          if (layer) map.remove(layer);
+        }
+      }
+      serviceLayersRef.current = {};
       const view = viewRef.current;
       if (view) {
         view.destroy?.();
@@ -186,7 +228,7 @@ export function WeatherWiseMap({
           width: 5,
           cap: "round",
           join: "round",
-        },
+        } as any,
       });
       view.graphics.add(selectedGraphicRef.current);
     } else {
@@ -204,7 +246,7 @@ export function WeatherWiseMap({
           cap: "round",
           join: "round",
           style: "dash",
-        },
+        } as any,
       });
       view.graphics.add(alternativeGraphicRef.current);
     } else {
@@ -226,7 +268,7 @@ export function WeatherWiseMap({
           size: 14,
           color: "#059669",
           outline: { color: "#ffffff", width: 3 },
-        },
+        } as any,
       });
       view.graphics.add(originMarkerRef.current);
     } else {
@@ -248,7 +290,7 @@ export function WeatherWiseMap({
           size: 14,
           color: "#1e293b",
           outline: { color: "#ffffff", width: 3 },
-        },
+        } as any,
       });
       view.graphics.add(destMarkerRef.current);
     } else {
@@ -263,7 +305,12 @@ export function WeatherWiseMap({
   ]);
 
   /* ---------------------------------------------------------------- */
-  /* Sample data layers (toggle visibility)                             */
+  /* Data layers (toggle visibility)                                    */
+  /*                                                                    */
+  /* Three rendering strategies:                                         */
+  /*  - `service` layers: hosted FeatureServer → native FeatureLayer.    */
+  /*  - `url` layers: large GeoJSON rendered via vector tiling.          */
+  /*  - `data` layers: small GeoJSON rendered as individual graphics.    */
   /* ---------------------------------------------------------------- */
   useEffect(() => {
     const view = viewRef.current;
@@ -271,24 +318,100 @@ export function WeatherWiseMap({
 
     for (const layer of MAP_LAYERS) {
       const visible = layerVisibility[layer.id];
-      const existing = layerGraphicsRef.current[layer.id];
 
-      if (visible) {
-        if (!existing || existing.length === 0) {
-          const graphics = (layer.data as any).features
-            .map((f: any) => featureToGraphic(f, layer.id))
-            .filter(Boolean) as any[];
-          if (graphics.length) {
-            view.graphics.addMany(graphics);
-            layerGraphicsRef.current[layer.id] = graphics;
+      if (layer.service) {
+        // Hosted FeatureServer → native FeatureLayer with a simple renderer.
+        // The service streams tiles on demand, so the client never downloads
+        // or indexes the whole dataset.
+        const map = view.map;
+        const existing = serviceLayersRef.current[layer.id];
+        if (!existing) {
+          if (!visible) continue;
+          const fl = new FeatureLayer({
+            url: layer.service,
+            title: layer.label,
+            // A simple renderer tells the SDK to use native tiled feature
+            // rendering (PBF) instead of querying all features up front.
+            renderer: { type: "simple" } as any,
+            geometryType: "polyline",
+          });
+          map.add(fl);
+          serviceLayersRef.current[layer.id] = fl;
+          // Apply the app's line style once the layer's fields have loaded.
+          const line = LAYER_STYLE[layer.id]?.line;
+          if (line) {
+            fl.when(() => {
+              fl.renderer = { type: "simple", symbol: line } as any;
+            });
           }
+        } else {
+          existing.visible = visible;
         }
-      } else if (existing && existing.length) {
-        view.graphics.removeMany(existing);
-        layerGraphicsRef.current[layer.id] = [];
+      } else if (layer.url) {
+        // Large layer → vector tiling.
+        const existing = tileLayersRef.current[layer.id];
+        if (visible) {
+          if (!existing) {
+            const vl = new VectorTileLayer(
+              view,
+              layer.url,
+              LAYER_STYLE[layer.id],
+              ARC_GIS_CLASSES,
+            );
+            tileLayersRef.current[layer.id] = vl;
+            vl
+              .init()
+              .then(() => vl.refresh())
+              .catch((err) => {
+                console.warn(`[map] Failed to load layer ${layer.id}`, err);
+              });
+          } else {
+            existing.setVisible(true);
+          }
+        } else if (existing) {
+          existing.setVisible(false);
+        }
+      } else if (layer.data) {
+        // Small layer → individual graphics.
+        const existing = layerGraphicsRef.current[layer.id];
+        if (visible) {
+          if (!existing || existing.length === 0) {
+            const graphics = (layer.data as any).features
+              .map((f: any) => featureToGraphic(f, layer.id))
+              .filter(Boolean) as any[];
+            if (graphics.length) {
+              view.graphics.addMany(graphics);
+              layerGraphicsRef.current[layer.id] = graphics;
+            }
+          }
+        } else if (existing && existing.length) {
+          view.graphics.removeMany(existing);
+          layerGraphicsRef.current[layer.id] = [];
+        }
       }
     }
   }, [viewRef, mapReady, layerVisibility]);
+
+  /* ---------------------------------------------------------------- */
+  /* Pan / zoom → refresh vector-tiled layers                           */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !mapReady) return;
+
+    const onExtentChange = () => {
+      for (const layer of Object.values(tileLayersRef.current)) {
+        layer?.refresh();
+      }
+    };
+
+    // `extent-change` fires on pan and zoom (including animated goTos).
+    view.on("extent-change", onExtentChange);
+
+    return () => {
+      view.off("extent-change", onExtentChange);
+    };
+  }, [viewRef, mapReady]);
 
   /* ---------------------------------------------------------------- */
   /* View controls                                                      */
