@@ -79,7 +79,7 @@ KlimaWeg/
 ├── vite.brouter.ts             # Vite plugin: raw-socket proxy for BRouter (bypasses HTTP parser)
 ├── tsconfig.json               # TypeScript config
 ├── env.d.ts                    # Vite env var type declarations
-├── .env / .env.example         # VITE_MAP_STYLE, VITE_BROUTER_URL
+├── .env / .env.example         # VITE_MAP_STYLE, VITE_BROUTER_URL, VITE_OPENWEATHER_API_KEY
 ├── brouter-web-standalone.0.18.1/  # BRouter routing engine (Java, OSM segments4)
 ├── public/
 │   ├── robots.txt
@@ -155,6 +155,7 @@ KlimaWeg/
 | Route travel times | `src/lib/brouter.ts` → `estimateTravelTime()` | Estimated from distance × profile speed (BRouter doesn't return time) |
 | Place search (origin/destination) | `src/lib/geocode.ts` → Nominatim API | **Real** — OSM Nominatim geocoding, biased to Münster |
 | "Use my location" | `RoutePlanner.tsx` → `handleUseMyLocation` | **Real** — browser geolocation + Nominatim reverse geocoding |
+| Live current weather | `src/lib/weather.ts` → DWD OpenData (station 10315, via Vite `/dwd` proxy) | **Real** — live temp/condition/wind/humidity for Münster + suggested scenario |
 | Environmental indicators (shade %, surface score, hazard exposure) | `src/data/sampleRoutes.ts` / `useApp.ts` | Illustrative placeholders — pending geospatial analysis backend |
 | Route explanations ("Why this route?") | `useApp.ts` → `brouterToRoute()` | Generic per scenario (no per-route analysis) |
 | Map layers — Bicycle network | `public/data/bikes-trimmed.geojson` (OSM) | **Real** — 2,769 bike-relevant road segments |
@@ -167,12 +168,12 @@ KlimaWeg/
 
 | WeatherWise scenario | BRouter profile | Rationale |
 |---|---|---|
-| `fastest` | `car-fast` | Fastest general routing (user-specified for integration testing) |
+| `fastest` | `fastbike` | Fast bicycle routing (prefers smooth, suitable surfaces) |
 | `cool` | `trekking` | Slower, more scenic / shaded paths |
 | `grip` | `fastbike` | Prefers smooth, suitable surfaces |
 | `flood` | `safety` | Avoids hazardous / exposed sections |
 
-> **Note:** `car-fast` is a car profile, not a bicycle profile. It is used as a proxy for "fastest" routing in this integration test. A future iteration could use a bicycle-specific profile (e.g., `bike-fastest`).
+> **Note:** `fastest` uses the bicycle-specific `fastbike` profile.
 
 ---
 
@@ -208,15 +209,16 @@ The data layer is designed so a future Python API (OSMnx / GeoPandas / Shapely /
 ## Remaining limitations
 
 1. **No weather-aware re-routing** — BRouter computes base routes; shade/surface/hazard adjustments are not yet applied. The "weather-adapted" route currently uses a different BRouter profile (e.g., `trekking`) but no actual environmental data is considered.
-2. **No live weather** — Scenarios are user-selected what-if conditions. No DWD API integration.
+2. **Live weather is DWD, not OpenWeather** — The app now shows live current conditions from the DWD (Deutscher Wetterdienst) OpenData portal (hourly observations for station 10315, Münster/Osnabrück), fetched through a Vite `/dwd` proxy because DWD does not send CORS headers. The previous OpenWeather implementation is kept commented out in `src/lib/weather.ts` for comparison. The weather scenarios remain user-selected what-if conditions rather than being auto-applied from live conditions.
 3. **Nominatim rate limit** — Place search uses OSM Nominatim (free, ≤ 1 req/s). Heavy use may be throttled. Results are biased to Münster via viewbox + query suffix.
 4. **Rainfall / Temperature layers** — Placeholder layers pending the geospatial analysis backend (DWD, WMO, etc.). Buildings, trees, and bicycle network use real data.
 5. **No time-dependent routing** — Departure time is captured but not used by routing.
 6. **Single route pair** — Only two routes (fastest + one weather-adapted) are shown per scenario. A future backend could return multiple alternatives.
 7. **No 3D / shadow rendering** — pvlib-based solar shadow analysis is a future feature; the "shaded percentage" indicator is a static mock value.
-8. **Car profile for "fastest"** — The `car-fast` BRouter profile is used as a proxy for fastest routing. It is not bicycle-aware (ignores bike paths, road surface, etc.). A bicycle-specific profile should be used in production.
+8. **Same profile for "fastest" and "grip"** — The `fastbike` BRouter profile is used for both the "fastest" and "grip" scenarios, so they produce identical base routes (the scenario distinction is currently only in the explanation text). A dedicated `bike-fastest` profile could differentiate them.
 9. **Estimated travel times** — BRouter returns distance but not travel time. The app estimates time using a fixed average speed per profile (15 km/h for most).
-10. **Basemap** — Uses a public Esri Street basemap (no token). For production, configure a proper ArcGIS basemap style via `VITE_MAP_STYLE`.
+10. **Basemap** — Defaults to the standard OpenStreetMap raster basemap (token-free). The default can be overridden via `VITE_MAP_STYLE` (a web-tile URL template); see `.env` / `.env.example`.
+11. **DWD data is proxied through Vite in development** — DWD OpenData does not send CORS headers, so the live weather card fetches `/dwd/...` through the Vite dev-server proxy (see `vite.config.ts`). This works in development but **for production the `/dwd` proxy must be recreated on the hosting server** (e.g., a reverse proxy or a small backend endpoint that forwards to `opendata.dwd.de`). The previous OpenWeather implementation used `VITE_OPENWEATHER_API_KEY`, which is exposed in the browser bundle and must also be moved to a backend proxy for production. Both are known TODOs for the production deployment.
 
 ---
 

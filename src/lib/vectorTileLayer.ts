@@ -20,6 +20,14 @@ export interface TileStyle {
   fill?: any;
   /** Line symbol for line features. Omitted → lines not drawn. */
   line?: any;
+  /** Marker symbol for point features. Omitted → points not drawn. */
+  marker?: any;
+  /**
+   * Optional per-feature marker colour (e.g. for value-based colour ramps).
+   * Receives the feature's properties and returns a CSS colour string.
+   * When set, it overrides `marker.color` for point features.
+   */
+  markerColor?: (properties: any) => string;
 }
 
 interface TileEntry {

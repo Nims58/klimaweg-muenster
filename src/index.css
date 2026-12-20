@@ -74,3 +74,21 @@ body {
   background-color: #c8d6cc;
   border-radius: 9999px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Route-computation loader (shown on the map while a route is built)  */
+/* ------------------------------------------------------------------ */
+@keyframes wis-route-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wis-route-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: wis-route-spin 1.3s linear infinite;
+}

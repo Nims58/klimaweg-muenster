@@ -6,13 +6,14 @@
  * runs Dijkstra with a shade-weighted edge cost to produce a genuinely
  * shade-preferring route.
  *
- * The `shade_16` attribute (solar-shade fraction at 16:00, 0–1) is the
+ * Hourly solar-shade fractions (`shade_07` … `shade_19`, 0–1) are the
  * weight: a higher value means more shade, which lowers the effective cost
- * of the edge when routing for the "cool" scenario:
+ * of the edge when routing for the "cool" scenario at a given hour:
  *
- *   edgeCost = lengthM × (1 + W × shade_16)
+ *   edgeCost = lengthM × (1 + W × (1 − shade_hour))
  *
  * with W > 0 for shade preference (W = 0 gives the plain shortest path).
+ * Higher shade_hour → smaller (1 − shade_hour) → lower edge cost → preferred.
  *
  * The graph is fetched once (paged, since the service has a 2000-row
  * maxRecordCount) and cached for the session.
@@ -23,6 +24,21 @@ import proj4 from "proj4";
 /** Base FeatureServer URL for the bike-network layer. */
 const SERVICE_URL =
   "https://services1.arcgis.com/W47q82gM5Y2xNen1/arcgis/rest/services/muenster_bike_routes/FeatureServer";
+
+/** Hours for which hourly shade values are available (07:00–19:00). */
+export const SHADE_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
+export const MIN_SHADE_HOUR = 7;
+export const MAX_SHADE_HOUR = 19;
+
+/** Clamp an hour to the available shade range [7, 19]. */
+export function clampShadeHour(hour: number): number {
+  return Math.min(MAX_SHADE_HOUR, Math.max(MIN_SHADE_HOUR, Math.round(hour)));
+}
+
+/** Current hour clamped to the available shade range (for the default selector). */
+export function getDefaultShadeHour(): number {
+  return clampShadeHour(new Date().getHours());
+}
 
 /** WGS84 → UTM zone 32 (EPSG:25832) for accurate meter distances. */
 const wgs84ToUtm = proj4("EPSG:4326", "+proj=utm +zone=32 +datum=WGS84 +units=m +no_defs");
@@ -36,8 +52,8 @@ export interface Edge {
   coords: [number, number][];
   /** Length in metres. */
   lengthM: number;
-  /** Solar-shade fraction at 16:00 (0–1). */
-  shade16: number;
+  /** Hourly solar-shade fractions (0–1), keyed by hour (7–19). */
+  shade: Record<number, number>;
   /** UTM [x, y] of the edge midpoint (for spatial lookups). */
   midUtm: [number, number];
 }
@@ -61,7 +77,19 @@ interface RawEdge {
     u: number;
     v: number;
     length?: number;
+    shade_07?: number;
+    shade_08?: number;
+    shade_09?: number;
+    shade_10?: number;
+    shade_11?: number;
+    shade_12?: number;
+    shade_13?: number;
+    shade_14?: number;
+    shade_15?: number;
     shade_16?: number;
+    shade_17?: number;
+    shade_18?: number;
+    shade_19?: number;
   };
   geometry: {
     type: "LineString" | "MultiLineString";
@@ -69,120 +97,196 @@ interface RawEdge {
   };
 }
 
-/**
- * Fetch a single page of edges from the FeatureServer.
- * Returns null if the request failed or the service is unreachable.
- */
-async function fetchEdgePage(
-  offset: number,
-  limit: number,
-): Promise<{ edges: RawEdge[]; nextOffset: number } | null> {
-  const url = new URL(`${SERVICE_URL}/0/query`);
-  url.searchParams.set("f", "geojson");
-  url.searchParams.set("where", "1=1");
-  url.searchParams.set("outFields", "u,v,length,shade_16");
-  url.searchParams.set("resultOffset", String(offset));
-  url.searchParams.set("resultRecordCount", String(limit));
-  url.searchParams.set("orderByFields", "fid");
-  try {
-    const res = await fetch(url.toString());
-    if (!res.ok) return null;
-    const json = await res.json();
-    const features: RawEdge[] = json.features ?? [];
-    return { edges: features, nextOffset: offset + features.length };
-  } catch {
-    return null;
-  }
+/** The `shade_XX` field name for a given hour (e.g. 7 → "shade_07"). */
+function shadeField(hour: number): string {
+  return `shade_${String(hour).padStart(2, "0")}`;
 }
 
-let cachedGraph: ShadeGraph | null = null;
-let graphPromise: Promise<ShadeGraph | null> | null = null;
+/** Extract the hourly shade map from a raw edge's properties. */
+function extractShade(props: RawEdge["properties"]): Record<number, number> {
+  const shade: Record<number, number> = {};
+  for (const h of SHADE_HOURS) {
+    const v = props[shadeField(h) as keyof RawEdge["properties"]];
+    shade[h] = typeof v === "number" && isFinite(v) ? v : 0.5;
+  }
+  return shade;
+}
+
+/** Build a ShadeGraph from raw edges (shared processing logic). */
+function buildGraphFromEdges(rawEdges: RawEdge[]): ShadeGraph | null {
+  const edges: Edge[] = [];
+  const nodes = new Map<number, [number, number]>();
+  const nodesUtm = new Map<number, [number, number]>();
+
+  for (const raw of rawEdges) {
+    const { u, v } = raw.properties;
+    const geom = raw.geometry;
+    // Geometry may be LineString or MultiLineString; take the first ring.
+    const rawRing =
+      geom.type === "MultiLineString"
+        ? (geom.coordinates as number[][][])[0]
+        : (geom.coordinates as number[][]);
+    if (!rawRing || rawRing.length < 2) continue;
+    const coords: [number, number][] = rawRing.map((p) => [p[0], p[1]] as [number, number]);
+
+    // Length: prefer the stored length field, else compute from UTM.
+    let lengthM = raw.properties.length ?? 0;
+    if (!lengthM || !isFinite(lengthM) || lengthM <= 0) {
+      lengthM = computeUtmLength(coords);
+    }
+
+    const shade = extractShade(raw.properties);
+
+    // UTM midpoint.
+    const midLon = (coords[0][0] + coords[coords.length - 1][0]) / 2;
+    const midLat = (coords[0][1] + coords[coords.length - 1][1]) / 2;
+    const midUtm = wgs84ToUtm.forward([midLon, midLat]) as [number, number];
+
+    edges.push({ u, v, coords, lengthM, shade, midUtm });
+
+    if (!nodes.has(u)) {
+      nodes.set(u, coords[0]);
+      nodesUtm.set(u, wgs84ToUtm.forward(coords[0]) as [number, number]);
+    }
+    if (!nodes.has(v)) {
+      nodes.set(v, coords[coords.length - 1]);
+      nodesUtm.set(v, wgs84ToUtm.forward(coords[coords.length - 1]) as [number, number]);
+    }
+  }
+
+  if (edges.length === 0) return null;
+
+  // Build adjacency list (undirected: each edge is traversable both ways).
+  const adjacency = new Map<number, number[]>();
+  for (let i = 0; i < edges.length; i++) {
+    const { u, v } = edges[i];
+    if (!adjacency.has(u)) adjacency.set(u, []);
+    if (!adjacency.has(v)) adjacency.set(v, []);
+    adjacency.get(u)!.push(i);
+    adjacency.get(v)!.push(i);
+  }
+
+  // Compute the UTM bounding box for the grid index.
+  let xmin = Infinity, ymin = Infinity, xmax = -Infinity, ymax = -Infinity;
+  for (const e of edges) {
+    const [mx, my] = e.midUtm;
+    if (mx < xmin) xmin = mx;
+    if (my < ymin) ymin = my;
+    if (mx > xmax) xmax = mx;
+    if (my > ymax) ymax = my;
+  }
+
+  return { nodes, nodesUtm, adjacency, edges, bbox: { xmin, ymin, xmax, ymax } };
+}
 
 /**
- * Fetch the full edge set (paged) and build a graph. Cached for the session.
- * Returns null if the service is unreachable.
+ * Query the bike-network edges, optionally restricted to a spatial envelope
+ * (the corridor around a route). Only the given hour's shade field is fetched
+ * (plus u, v, length) to keep the payload small — the geometry is the bulk.
+ * Returns the raw edges (possibly empty).
  */
-export async function getShadeGraph(): Promise<ShadeGraph | null> {
-  if (cachedGraph) return cachedGraph;
-  if (graphPromise) return graphPromise;
-  graphPromise = (async () => {
-    const PAGE = 2000;
-    const edges: Edge[] = [];
-    const nodes = new Map<number, [number, number]>();
-    const nodesUtm = new Map<number, [number, number]>();
+async function queryEdges(
+  env: { xmin: number; ymin: number; xmax: number; ymax: number } | null,
+  hour: number,
+): Promise<RawEdge[]> {
+  const PAGE = 2000;
+  const outFields = `u,v,length,${shadeField(hour)}`;
+  const edges: RawEdge[] = [];
+  let offset = 0;
 
-    let offset = 0;
-    // Safety cap: ~60 pages = 120k edges.
-    for (let i = 0; i < 60; i++) {
-      const page = await fetchEdgePage(offset, PAGE);
-      if (!page || page.edges.length === 0) break;
+  for (let i = 0; i < 60; i++) {
+    const url = new URL(`${SERVICE_URL}/0/query`);
+    url.searchParams.set("f", "geojson");
+    url.searchParams.set("where", "1=1");
+    url.searchParams.set("outFields", outFields);
+    if (env) {
+      url.searchParams.set("geometry", `${env.xmin},${env.ymin},${env.xmax},${env.ymax}`);
+      url.searchParams.set("geometryType", "esriGeometryEnvelope");
+      url.searchParams.set("spatialRel", "esriSpatialRelIntersects");
+    }
+    url.searchParams.set("resultOffset", String(offset));
+    url.searchParams.set("resultRecordCount", String(PAGE));
+    url.searchParams.set("orderByFields", "fid");
+    try {
+      const res = await fetch(url.toString());
+      if (!res.ok) break;
+      const json = await res.json();
+      const features: RawEdge[] = json.features ?? [];
+      edges.push(...features);
+      if (features.length < PAGE) break;
+      offset += features.length;
+    } catch {
+      break;
+    }
+  }
+  return edges;
+}
 
-      for (const raw of page.edges) {
-        const { u, v } = raw.properties;
-        const geom = raw.geometry;
-        // Geometry may be LineString or MultiLineString; take the first ring.
-        const rawRing =
-          geom.type === "MultiLineString"
-            ? (geom.coordinates as number[][][])[0]
-            : (geom.coordinates as number[][]);
-        if (!rawRing || rawRing.length < 2) continue;
-        const coords: [number, number][] = rawRing.map((p) => [p[0], p[1]] as [number, number]);
+/** Cache of successfully-built corridor graphs, keyed by route + hour. */
+const corridorCache = new Map<string, ShadeGraph>();
 
-        // Length: prefer the stored length field, else compute from UTM.
-        let lengthM = raw.properties.length ?? 0;
-        if (!lengthM || !isFinite(lengthM) || lengthM <= 0) {
-          lengthM = computeUtmLength(coords);
-        }
+/** Round a coordinate to ~110 m so tiny position jitters still reuse the cache. */
+const roundCoord = (n: number) => Math.round(n * 1e4) / 1e4;
 
-        const shade16 = raw.properties.shade_16 ?? 0.5;
+/**
+ * Fetch a shade graph that covers the corridor between origin and destination.
+ *
+ * The corridor starts very narrow (≈330 m on each side of the route's bounding
+ * box) and is expanded only when a connected path can't be found, so the common
+ * case fetches only a couple of pages instead of the whole dense network. Only
+ * the current hour's shade field is requested. The built graph is cached per
+ * route + hour, so toggling the cool scenario back and forth is instant.
+ *
+ * Returns null if no connected corridor could be found.
+ */
+export async function getCorridorGraph(
+  originLonLat: [number, number],
+  destLonLat: [number, number],
+  hour: number,
+  weight: number,
+): Promise<ShadeGraph | null> {
+  const cacheKey = `${hour}|${roundCoord(originLonLat[0])},${roundCoord(originLonLat[1])}|${roundCoord(destLonLat[0])},${roundCoord(destLonLat[1])}`;
+  const cached = corridorCache.get(cacheKey);
+  if (cached) return cached;
 
-        // UTM midpoint.
-        const midLon = (coords[0][0] + coords[coords.length - 1][0]) / 2;
-        const midLat = (coords[0][1] + coords[coords.length - 1][1]) / 2;
-        const midUtm = wgs84ToUtm.forward([midLon, midLat]) as [number, number];
+  const [olon, olat] = originLonLat;
+  const [dlon, dlat] = destLonLat;
+  const minLon = Math.min(olon, dlon);
+  const maxLon = Math.max(olon, dlon);
+  const minLat = Math.min(olat, dlat);
+  const maxLat = Math.max(olat, dlat);
 
-        edges.push({ u, v, coords, lengthM, shade16, midUtm });
-
-        if (!nodes.has(u)) {
-          nodes.set(u, coords[0]);
-          nodesUtm.set(u, wgs84ToUtm.forward(coords[0]) as [number, number]);
-        }
-        if (!nodes.has(v)) {
-          nodes.set(v, coords[coords.length - 1]);
-          nodesUtm.set(v, wgs84ToUtm.forward(coords[coords.length - 1]) as [number, number]);
+  // Start narrow (~0.003° ≈ 330 m) and expand by 60% per retry. By the final
+  // attempt the margin is ~0.05° (≈5.5 km), which covers the whole study area.
+  let margin = 0.003;
+  for (let attempt = 0; attempt < 7; attempt++) {
+    const env = {
+      xmin: minLon - margin,
+      ymin: minLat - margin,
+      xmax: maxLon + margin,
+      ymax: maxLat + margin,
+    };
+    const rawEdges = await queryEdges(env, hour);
+    const graph = rawEdges.length ? buildGraphFromEdges(rawEdges) : null;
+    if (graph) {
+      const sourceId = nearestNode(originLonLat, graph);
+      const targetId = nearestNode(destLonLat, graph);
+      // Origin and destination snap to the same node — no route can exist, and
+      // expanding the corridor won't change that, so bail out without more fetches.
+      if (sourceId !== null && targetId !== null && sourceId === targetId) {
+        return null;
+      }
+      if (sourceId !== null && targetId !== null) {
+        const path = dijkstraShade(sourceId, targetId, graph, weight, hour);
+        if (path) {
+          corridorCache.set(cacheKey, graph);
+          return graph;
         }
       }
-
-      offset = page.nextOffset;
-      if (page.edges.length < PAGE) break; // last page
     }
-
-    if (edges.length === 0) return null;
-
-    // Build adjacency list (undirected: each edge is traversable both ways).
-    const adjacency = new Map<number, number[]>();
-    for (let i = 0; i < edges.length; i++) {
-      const { u, v } = edges[i];
-      if (!adjacency.has(u)) adjacency.set(u, []);
-      if (!adjacency.has(v)) adjacency.set(v, []);
-      adjacency.get(u)!.push(i);
-      adjacency.get(v)!.push(i);
-    }
-
-    // Compute the UTM bounding box for the grid index.
-    let xmin = Infinity, ymin = Infinity, xmax = -Infinity, ymax = -Infinity;
-    for (const e of edges) {
-      const [mx, my] = e.midUtm;
-      if (mx < xmin) xmin = mx;
-      if (my < ymin) ymin = my;
-      if (mx > xmax) xmax = mx;
-      if (my > ymax) ymax = my;
-    }
-
-    cachedGraph = { nodes, nodesUtm, adjacency, edges, bbox: { xmin, ymin, xmax, ymax } };
-    return cachedGraph;
-  })();
-  return graphPromise;
+    margin *= 1.6;
+  }
+  return null;
 }
 
 /** Compute the length of a polyline (WGS84) in metres using UTM projection. */
@@ -261,18 +365,22 @@ function nearestEdgeIndex(
 /**
  * Compute the shade-weighted cost of a route (a sequence of [lon, lat] points).
  *
- * For each route segment, the nearest edge's shade_16 is used as the weight:
+ * For each route segment, the nearest edge's shade at the given hour is used
+ * as the weight:
  *
- *   cost = Σ length_i × (1 + W × shade_16_i)
+ *   cost = Σ length_i × (1 + W × (1 − shade_hour_i))
  *
- * Also returns the length-weighted average shade_16 along the route.
+ * Higher shade_hour lowers the cost, so the route is biased toward shaded
+ * edges. Also returns the length-weighted average shade at that hour.
  */
 export function computeShadeCost(
   routeCoords: [number, number][],
   weight: number,
   graph: ShadeGraph,
+  hour: number = 16,
 ): { cost: number; avgShade: number; totalLengthM: number } | null {
   if (routeCoords.length < 2 || graph.edges.length === 0) return null;
+  const h = clampShadeHour(hour);
 
   let totalCost = 0;
   let totalShadeWeighted = 0;
@@ -291,9 +399,9 @@ export function computeShadeCost(
     const midUtm = wgs84ToUtm.forward([midLon, midLat]) as [number, number];
 
     const edgeIdx = nearestEdgeIndex(midUtm, graph);
-    const shade = edgeIdx >= 0 ? graph.edges[edgeIdx].shade16 : 0.5;
+    const shade = edgeIdx >= 0 ? graph.edges[edgeIdx].shade[h] ?? 0.5 : 0.5;
 
-    totalCost += segLen * (1 + weight * shade);
+    totalCost += segLen * (1 + weight * (1 - shade));
     totalShadeWeighted += shade * segLen;
     totalLength += segLen;
   }
@@ -343,7 +451,8 @@ export function nearestNode(
 /**
  * Dijkstra shortest path on the shade-weighted graph.
  *
- * Edge cost = lengthM × (1 + weight × shade_16).
+ * Edge cost = lengthM × (1 + weight × (1 − shade_hour)).
+ * Higher shade_hour lowers the cost, so shaded edges are preferred.
  * Returns the sequence of node ids from source to target, or null if no
  * path exists.
  */
@@ -352,10 +461,12 @@ export function dijkstraShade(
   targetId: number,
   graph: ShadeGraph,
   weight: number,
+  hour: number = 16,
 ): number[] | null {
   const { adjacency, edges, nodesUtm } = graph;
   if (!adjacency.has(sourceId) || !adjacency.has(targetId)) return null;
   if (!nodesUtm.has(sourceId) || !nodesUtm.has(targetId)) return null;
+  const h = clampShadeHour(hour);
 
   // Binary heap priority queue for efficiency with ~37k nodes.
   const heap: [number, number][] = []; // [distance, node]
@@ -410,7 +521,7 @@ export function dijkstraShade(
       const nextNode = edge.u === node ? edge.v : edge.u;
       if (visited.has(nextNode)) continue;
 
-      const segCost = edge.lengthM * (1 + weight * edge.shade16);
+      const segCost = edge.lengthM * (1 + weight * (1 - (edge.shade[h] ?? 0.5)));
       const newDist = d + segCost;
       if (newDist < (dist.get(nextNode) ?? Infinity)) {
         dist.set(nextNode, newDist);

@@ -6,7 +6,7 @@
  * port (default 17777) and uses the OSM segments4 tile for Münster.
  *
  * Scenarios map to BRouter profiles:
- *   - "fastest" → car-fast  (fastest general routing, used as a proxy)
+ *   - "fastest" → fastbike  (fast bicycle routing)
  *   - "cool"    → trekking  (slower, more scenic / shaded paths)
  *   - "grip"    → fastbike  (prefers smooth, suitable surfaces)
  *   - "flood"   → safety    (avoids hazardous / exposed sections)
@@ -31,7 +31,7 @@ const BROUTER_BASE_URL = "";
 
 /** Map WeatherWise scenarios to BRouter profile names. */
 const SCENARIO_PROFILE: Record<ScenarioId, string> = {
-  fastest: "car-fast",
+  fastest: "fastbike",
   cool: "trekking",
   grip: "fastbike",
   flood: "safety",
@@ -74,9 +74,8 @@ export interface BrouterRoute {
  * profile. BRouter does not return travel time in its GeoJSON response, so
  * we approximate using typical cycling speeds.
  *
- * Note: the "car-fast" profile is a BRouter car profile used as a proxy for
- * "fastest" routing. We still display bicycle-appropriate times (15 km/h)
- * since the user is cycling, not driving.
+ * Note: the "fastbike" profile is a BRouter bicycle profile. Travel times
+ * are still displayed at a bicycle-appropriate speed.
  */
 function estimateTravelTime(distanceM: number, profile: string): number {
   const speedsKmh: Record<string, number> = {
@@ -156,25 +155,3 @@ export async function fetchBrouterRoute(
   }
 }
 
-/**
- * Fetch both routes (fastest + weather-adapted) from BRouter in parallel.
- * Returns null if the server is unreachable (caller should fall back to mock).
- */
-export async function fetchBothBrouterRoutes(
-  originLonLat: [number, number],
-  destLonLat: [number, number],
-  scenario: ScenarioId,
-): Promise<{
-  fastest: BrouterRoute;
-  weatherAdapted: BrouterRoute;
-} | null> {
-  try {
-    const [fastest, weatherAdapted] = await Promise.all([
-      fetchBrouterRoute(originLonLat, destLonLat, "fastest"),
-      fetchBrouterRoute(originLonLat, destLonLat, scenario),
-    ]);
-    return { fastest, weatherAdapted };
-  } catch {
-    return null;
-  }
-}

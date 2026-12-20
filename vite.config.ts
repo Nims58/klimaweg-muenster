@@ -19,6 +19,15 @@ export default defineConfig(() => {
     envPrefix: ["VITE_"],
     server: {
       port: 5173,
+      proxy: {
+        // DWD OpenData does not send CORS headers, so the browser cannot fetch
+        // it directly. Proxy /dwd requests to the DWD OpenData server.
+        "/dwd": {
+          target: "https://opendata.dwd.de",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/dwd/, ""),
+        },
+      },
     },
   };
 });

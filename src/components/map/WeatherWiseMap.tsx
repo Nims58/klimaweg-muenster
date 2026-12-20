@@ -9,17 +9,22 @@ import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Polyline from "@arcgis/core/geometry/Polyline";
 import Polygon from "@arcgis/core/geometry/Polygon";
-import { INITIAL_VIEW, MAP_STYLE_URL, MAP_CREDIT, STUDY_AREA } from "@/config/map";
+import Extent from "@arcgis/core/geometry/Extent";
+import { geographicToWebMercator } from "@arcgis/core/geometry/support/webMercatorUtils";
+import { INITIAL_VIEW, STUDY_AREA, BASEMAPS, DEFAULT_BASEMAP_ID, type BasemapId, type BasemapOption } from "@/config/map";
 import type { LayerId, LineString } from "@/types";
 import { MAP_LAYERS } from "@/data/sampleData";
 import { VectorTileLayer, type ArcgisClasses, type TileStyle } from "@/lib/vectorTileLayer";
+import { LayerControl } from "./LayerControl";
+import { BasemapToggle } from "./BasemapToggle";
 import { cn } from "@/lib/utils";
 
 /**
  * The interactive ArcGIS map (ArcGIS Maps SDK for JavaScript v5).
  *
  * - Centred on central Münster.
- * - Basemap: a light, low-contrast web-tile basemap (VITE_MAP_STYLE).
+ * - Basemap: standard OpenStreetMap raster tiles (the default), with a
+ *   compact basemap toggle (top-right) to cycle OSM ↔ satellite.
  * - Route lines as simple-line graphics:
  *     selected    = solid brand-green (prominent)
  *     alternative = dashed muted grey (visible but subdued)
@@ -37,23 +42,33 @@ import { cn } from "@/lib/utils";
  */
 
 interface WeatherWiseMapProps {
-  selectedRouteGeometry: LineString;
-  alternativeRouteGeometry: LineString;
-  originPosition: Position;
-  destinationPosition: Position;
+  selectedRouteGeometry: LineString | null;
+  originPosition: Position | null;
+  destinationPosition: Position | null;
   layerVisibility: Record<LayerId, boolean>;
+  onToggleLayer: (id: LayerId) => void;
+  basemap: BasemapId;
+  onBasemapChange: (id: BasemapId) => void;
+  /** True while a route is being computed (BRouter or shade graph). */
+  routeLoading?: boolean;
 }
 
 /** Per-layer styling for data layers (lines / fills). */
 const LAYER_STYLE: Record<LayerId, TileStyle> = {
   "bicycle-network": {
-    line: { type: "simple-line", color: "#0ea5e9", width: 2, cap: "round" } as any,
+    // Thin, softly-saturated blue so the dense network reads as a quiet
+    // reference layer instead of competing with the route line.
+    line: { type: "simple-line", color: "#38bdf8", width: 1.25, cap: "round" } as any,
   },
   "green-infrastructure": {
-    fill: {
-      type: "simple-fill",
-      color: "#86efac",
-      outline: { color: "#22c55e", width: 1 },
+    // Soft, natural green that sits under the route rather than competing
+    // with the emerald route/marker colours.
+    marker: {
+      type: "simple-marker",
+      style: "circle",
+      size: 5,
+      color: "#4ade80",
+      outline: { color: "#22c55e", width: 0.5 },
     } as any,
   },
   buildings: {
@@ -63,17 +78,17 @@ const LAYER_STYLE: Record<LayerId, TileStyle> = {
       outline: { color: "#94a3b8", width: 0.5 },
     } as any,
   },
-  "hazard-areas": {
-    fill: {
-      type: "simple-fill",
-      color: "#93c5fd",
-      outline: { color: "#2563eb", width: 1 },
-    } as any,
-  },
-  "route-alternatives": {
-    line: { type: "simple-line", color: "#94a3b8", width: 2, style: "dash" } as any,
-  },
 };
+
+/** Build an ArcGIS Basemap from a configured basemap option. */
+function buildBasemap(option: BasemapOption): Basemap {
+  const tileLayer = new WebTileLayer({
+    urlTemplate: option.urlTemplate,
+    title: option.label,
+    copyright: option.copyright,
+  });
+  return new Basemap({ baseLayers: [tileLayer] });
+}
 
 /** Convert a GeoJSON feature to an ArcGIS Graphic (or null). */
 function featureToGraphic(feature: any, layerId: LayerId): Graphic | null {
@@ -101,17 +116,66 @@ function featureToGraphic(feature: any, layerId: LayerId): Graphic | null {
   }
   if (geometry.type === "Point") {
     const [x, y] = geometry.coordinates as [number, number];
+    const color = style.markerColor
+      ? style.markerColor(feature.properties)
+      : style.marker?.color ?? "#334155";
     return new Graphic({
       geometry: new Point({ x, y, spatialReference: { wkid: 4326 } }),
       symbol: {
         type: "simple-marker",
         style: "circle",
         size: 8,
-        color: "#334155",
+        color,
+        outline: { color: "#ffffff", width: 1 },
       } as any,
     });
   }
   return null;
+}
+
+/**
+ * Compute the WGS84 extent covering a route line and its endpoints.
+ * Returns null when there is no usable geometry.
+ */
+function routeToExtent(
+  line: LineString,
+  origin: Position | null,
+  destination: Position | null,
+): Extent | null {
+  let xmin = Infinity;
+  let ymin = Infinity;
+  let xmax = -Infinity;
+  let ymax = -Infinity;
+
+  const include = (pos: Position | null) => {
+    if (!pos) return;
+    const [x, y] = pos;
+    if (x < xmin) xmin = x;
+    if (x > xmax) xmax = x;
+    if (y < ymin) ymin = y;
+    if (y > ymax) ymax = y;
+  };
+
+  for (const [x, y] of line.coordinates) {
+    if (x < xmin) xmin = x;
+    if (x > xmax) xmax = x;
+    if (y < ymin) ymin = y;
+    if (y > ymax) ymax = y;
+  }
+  include(origin);
+  include(destination);
+
+  if (!Number.isFinite(xmin) || !Number.isFinite(ymin)) return null;
+
+  // Pad slightly so the route isn't flush against the viewport edges.
+  const pad = 0.0005;
+  return new Extent({
+    xmin: xmin - pad,
+    ymin: ymin - pad,
+    xmax: xmax + pad,
+    ymax: ymax + pad,
+    spatialReference: { wkid: 4326 },
+  });
 }
 
 const ARC_GIS_CLASSES: ArcgisClasses = {
@@ -122,23 +186,116 @@ const ARC_GIS_CLASSES: ArcgisClasses = {
 
 export function WeatherWiseMap({
   selectedRouteGeometry,
-  alternativeRouteGeometry,
   originPosition,
   destinationPosition,
   layerVisibility,
+  onToggleLayer,
+  basemap,
+  onBasemapChange,
+  routeLoading,
 }: WeatherWiseMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<any>(null);
   const selectedGraphicRef = useRef<any>(null);
-  const alternativeGraphicRef = useRef<any>(null);
   const originMarkerRef = useRef<any>(null);
   const destMarkerRef = useRef<any>(null);
   /** Grouped graphics per layer id (for small/static layers). */
   const layerGraphicsRef = useRef<Record<LayerId, any[]>>({} as any);
+  /** Fetched GeoJSON per layer id (for dynamic `fetchData` layers). */
+  const fetchedDataRef = useRef<Partial<Record<LayerId, any>>>({});
   /** Vector-tiled layers (for large GeoJSON files). */
   const tileLayersRef = useRef<Partial<Record<LayerId, VectorTileLayer>>>({});
   /** Native ArcGIS FeatureLayers (for hosted FeatureServer layers). */
   const serviceLayersRef = useRef<Partial<Record<LayerId, any>>>({});
+  /** The route geometry we last zoomed to (to avoid re-zooming on re-render). */
+  const lastZoomedRouteRef = useRef<LineString | null>(null);
+  /** Handle for the route "draw-in" animation frame. */
+  const routeAnimFrameRef = useRef<number | null>(null);
+  /** The route geometry we last animated (so marker re-renders don't re-draw). */
+  const lastRouteAnimRef = useRef<LineString | null>(null);
+
+  /** Cancel any in-flight route draw animation. */
+  const cancelRouteAnim = () => {
+    if (routeAnimFrameRef.current != null) {
+      cancelAnimationFrame(routeAnimFrameRef.current);
+      routeAnimFrameRef.current = null;
+    }
+  };
+
+  /**
+   * Animate the selected route "drawing" in from the start point to the
+   * destination (Google Maps-style), by progressively revealing the polyline
+   * over ~0.6–1.6 s. Falls back to showing the full route instantly when the
+   * user prefers reduced motion.
+   */
+  const animateRouteIn = (fullPolyline: any) => {
+    const graphic = selectedGraphicRef.current;
+    if (!graphic) return;
+
+    const paths: [number, number][] = fullPolyline.paths[0] as [number, number][];
+    if (paths.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      graphic.geometry = fullPolyline;
+      return;
+    }
+
+    // Show only the starting point immediately (no one-frame full-route flash),
+    // then the animation reveals the path from here to the destination.
+    graphic.geometry = new Polyline({
+      paths: [[paths[0], paths[0]]],
+      spatialReference: fullPolyline.spatialReference,
+    });
+
+    // Cumulative length of the route in approximate metres (for smooth easing).
+    const cum: number[] = [0];
+    let total = 0;
+    for (let i = 1; i < paths.length; i++) {
+      const [x1, y1] = paths[i - 1];
+      const [x2, y2] = paths[i];
+      const dx = (x2 - x1) * 111320 * Math.cos((y1 * Math.PI) / 180);
+      const dy = (y2 - y1) * 111320;
+      total += Math.hypot(dx, dy);
+      cum.push(total);
+    }
+
+    const duration = Math.min(1600, Math.max(600, total * 0.05));
+    const start = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+      const target = eased * total;
+
+      const revealed: [number, number][] = [];
+      for (let i = 0; i < paths.length; i++) {
+        if (cum[i] <= target) {
+          revealed.push(paths[i]);
+        } else if (i > 0) {
+          const segLen = cum[i] - cum[i - 1];
+          const f = segLen > 0 ? (target - cum[i - 1]) / segLen : 0;
+          revealed.push([
+            paths[i - 1][0] + (paths[i][0] - paths[i - 1][0]) * f,
+            paths[i - 1][1] + (paths[i][1] - paths[i - 1][1]) * f,
+          ]);
+          break;
+        }
+      }
+
+      if (revealed.length >= 2) {
+        graphic.geometry = new Polyline({
+          paths: [revealed],
+          spatialReference: fullPolyline.spatialReference,
+        });
+      }
+      if (t < 1) {
+        routeAnimFrameRef.current = requestAnimationFrame(step);
+      } else {
+        graphic.geometry = fullPolyline;
+        routeAnimFrameRef.current = null;
+      }
+    };
+
+    routeAnimFrameRef.current = requestAnimationFrame(step);
+  };
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -153,20 +310,33 @@ export function WeatherWiseMap({
 
     (async () => {
       try {
-        const tileLayer = new WebTileLayer({
-          urlTemplate: MAP_STYLE_URL,
-          title: "Street basemap (demo)",
-          copyright: MAP_CREDIT,
+        const selected = BASEMAPS.find((b) => b.id === DEFAULT_BASEMAP_ID) ?? BASEMAPS[0];
+        const arcgisBasemap = buildBasemap(selected);
+        const map = new Map({ basemap: arcgisBasemap });
+
+        // Study-area extent in WGS84. The view is constrained to this box so
+        // users cannot pan or zoom out beyond the project's study area.
+        const [xmin, ymin, xmax, ymax] = STUDY_AREA.bbox;
+        const studyExtent = new Extent({
+          xmin,
+          ymin,
+          xmax,
+          ymax,
+          spatialReference: { wkid: 4326 },
         });
-        const basemap = new Basemap({ baseLayers: [tileLayer] });
-        const map = new Map({ basemap });
+
         const view = new MapView({
           container,
           map,
           center: [INITIAL_VIEW.center[0], INITIAL_VIEW.center[1]],
           zoom: INITIAL_VIEW.zoom,
+          constraints: {
+            geometry: studyExtent,
+            snapToZoom: true,
+          },
         });
         viewRef.current = view;
+
         // Wait for the view to be ready, but don't block on basemap load.
         // The basemap tiles load asynchronously in the background; a slow or
         // failing tile service shouldn't block the rest of the map UI.
@@ -174,7 +344,23 @@ export function WeatherWiseMap({
           view.when(),
           new Promise<void>((resolve) => setTimeout(resolve, 5000)),
         ]);
-        if (!cancelled) setMapReady(true);
+        if (!cancelled) {
+          // Lock the zoom-out limit to the scale at which the whole study
+          // extent fits the viewport, so users cannot zoom out beyond it.
+          try {
+            // Convert the WGS84 study extent to the view's spatial reference
+            // (Web Mercator) so the width ratio is in the same units.
+            const mercatorExtent = geographicToWebMercator(studyExtent) as Extent;
+            const extentWidth = mercatorExtent.width;
+            const viewWidth = view.extent?.width ?? extentWidth;
+            const minScale = view.scale * (extentWidth / viewWidth);
+            view.constraints.minScale = minScale;
+          } catch {
+            // If the scale can't be computed, the geometry constraint alone
+            // still keeps the view within the study area.
+          }
+          setMapReady(true);
+        }
       } catch (err: any) {
         if (!cancelled) {
           setMapError(err?.message ?? "The map failed to load.");
@@ -206,6 +392,23 @@ export function WeatherWiseMap({
   }, []);
 
   /* ---------------------------------------------------------------- */
+  /* Basemap switching                                                  */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !mapReady) return;
+
+    const option = BASEMAPS.find((b) => b.id === basemap) ?? BASEMAPS[0];
+    const nextBasemap = buildBasemap(option);
+    view.map.basemap = nextBasemap;
+  }, [viewRef, mapReady, basemap]);
+
+  /* Cancel any route draw-in animation on unmount. */
+  useEffect(() => {
+    return () => cancelRouteAnim();
+  }, []);
+
+  /* ---------------------------------------------------------------- */
   /* Route + marker graphics                                            */
   /* ---------------------------------------------------------------- */
   useEffect(() => {
@@ -219,90 +422,123 @@ export function WeatherWiseMap({
       });
 
     // Selected route (solid brand-green, prominent).
-    if (!selectedGraphicRef.current) {
-      selectedGraphicRef.current = new Graphic({
-        geometry: lineToPolyline(selectedRouteGeometry),
-        symbol: {
-          type: "simple-line",
-          color: "#2a7d4f",
-          width: 5,
-          cap: "round",
-          join: "round",
-        } as any,
-      });
-      view.graphics.add(selectedGraphicRef.current);
-    } else {
-      selectedGraphicRef.current.geometry = lineToPolyline(selectedRouteGeometry);
-    }
+    if (selectedRouteGeometry) {
+      const fullPolyline = lineToPolyline(selectedRouteGeometry);
+      if (!selectedGraphicRef.current) {
+        selectedGraphicRef.current = new Graphic({
+          geometry: fullPolyline,
+          symbol: {
+            type: "simple-line",
+            color: "#2a7d4f",
+            width: 5,
+            cap: "round",
+            join: "round",
+          } as any,
+        });
+        view.graphics.add(selectedGraphicRef.current);
+      }
 
-    // Alternative route (dashed muted grey, visible but subdued).
-    if (!alternativeGraphicRef.current) {
-      alternativeGraphicRef.current = new Graphic({
-        geometry: lineToPolyline(alternativeRouteGeometry),
-        symbol: {
-          type: "simple-line",
-          color: "#64748b",
-          width: 3,
-          cap: "round",
-          join: "round",
-          style: "dash",
-        } as any,
-      });
-      view.graphics.add(alternativeGraphicRef.current);
-    } else {
-      alternativeGraphicRef.current.geometry = lineToPolyline(alternativeRouteGeometry);
+      // A new route arrives → animate it drawing in from start to destination.
+      if (selectedRouteGeometry !== lastRouteAnimRef.current) {
+        lastRouteAnimRef.current = selectedRouteGeometry;
+        cancelRouteAnim();
+        animateRouteIn(fullPolyline);
+      } else {
+        // Same route (e.g. marker re-render) — keep it fully drawn.
+        selectedGraphicRef.current.geometry = fullPolyline;
+      }
+    } else if (selectedGraphicRef.current) {
+      cancelRouteAnim();
+      lastRouteAnimRef.current = null;
+      view.graphics.remove(selectedGraphicRef.current);
+      selectedGraphicRef.current = null;
     }
 
     // Origin marker (green).
-    const originPoint = new Point({
-      x: originPosition[0],
-      y: originPosition[1],
-      spatialReference: { wkid: 4326 },
-    });
-    if (!originMarkerRef.current) {
-      originMarkerRef.current = new Graphic({
-        geometry: originPoint,
-        symbol: {
-          type: "simple-marker",
-          style: "circle",
-          size: 14,
-          color: "#059669",
-          outline: { color: "#ffffff", width: 3 },
-        } as any,
+    if (originPosition) {
+      const originPoint = new Point({
+        x: originPosition[0],
+        y: originPosition[1],
+        spatialReference: { wkid: 4326 },
       });
-      view.graphics.add(originMarkerRef.current);
-    } else {
-      originMarkerRef.current.geometry = originPoint;
+      if (!originMarkerRef.current) {
+        originMarkerRef.current = new Graphic({
+          geometry: originPoint,
+          symbol: {
+            type: "simple-marker",
+            style: "circle",
+            size: 14,
+            color: "#059669",
+            outline: { color: "#ffffff", width: 3 },
+          } as any,
+        });
+        view.graphics.add(originMarkerRef.current);
+      } else {
+        originMarkerRef.current.geometry = originPoint;
+      }
+    } else if (originMarkerRef.current) {
+      view.graphics.remove(originMarkerRef.current);
+      originMarkerRef.current = null;
     }
 
     // Destination marker (dark).
-    const destPoint = new Point({
-      x: destinationPosition[0],
-      y: destinationPosition[1],
-      spatialReference: { wkid: 4326 },
-    });
-    if (!destMarkerRef.current) {
-      destMarkerRef.current = new Graphic({
-        geometry: destPoint,
-        symbol: {
-          type: "simple-marker",
-          style: "circle",
-          size: 14,
-          color: "#1e293b",
-          outline: { color: "#ffffff", width: 3 },
-        } as any,
+    if (destinationPosition) {
+      const destPoint = new Point({
+        x: destinationPosition[0],
+        y: destinationPosition[1],
+        spatialReference: { wkid: 4326 },
       });
-      view.graphics.add(destMarkerRef.current);
-    } else {
-      destMarkerRef.current.geometry = destPoint;
+      if (!destMarkerRef.current) {
+        destMarkerRef.current = new Graphic({
+          geometry: destPoint,
+          symbol: {
+            type: "simple-marker",
+            style: "circle",
+            size: 14,
+            color: "#1e293b",
+            outline: { color: "#ffffff", width: 3 },
+          } as any,
+        });
+        view.graphics.add(destMarkerRef.current);
+      } else {
+        destMarkerRef.current.geometry = destPoint;
+      }
+    } else if (destMarkerRef.current) {
+      view.graphics.remove(destMarkerRef.current);
+      destMarkerRef.current = null;
     }
   }, [
     mapReady,
     selectedRouteGeometry,
-    alternativeRouteGeometry,
     originPosition,
     destinationPosition,
   ]);
+
+  /* ---------------------------------------------------------------- */
+  /* Zoom to the route when it appears                                  */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !mapReady) return;
+
+    // Only zoom when a route is present and it differs from the one we
+    // already zoomed to (so re-renders / marker updates don't re-zoom).
+    if (!selectedRouteGeometry) {
+      lastZoomedRouteRef.current = null;
+      return;
+    }
+    if (lastZoomedRouteRef.current === selectedRouteGeometry) return;
+
+    const extent = routeToExtent(
+      selectedRouteGeometry,
+      originPosition,
+      destinationPosition,
+    );
+    if (!extent) return;
+
+    lastZoomedRouteRef.current = selectedRouteGeometry;
+    view.goTo(extent);
+  }, [mapReady, selectedRouteGeometry, originPosition, destinationPosition]);
 
   /* ---------------------------------------------------------------- */
   /* Data layers (toggle visibility)                                    */
@@ -333,15 +569,17 @@ export function WeatherWiseMap({
             // A simple renderer tells the SDK to use native tiled feature
             // rendering (PBF) instead of querying all features up front.
             renderer: { type: "simple" } as any,
-            geometryType: "polyline",
+            geometryType: layer.geometryType ?? "polyline",
           });
           map.add(fl);
           serviceLayersRef.current[layer.id] = fl;
-          // Apply the app's line style once the layer's fields have loaded.
-          const line = LAYER_STYLE[layer.id]?.line;
-          if (line) {
+          // Apply the app's symbol once the layer's fields have loaded.
+          const style = LAYER_STYLE[layer.id];
+          const symbol =
+            style?.line ?? style?.fill ?? style?.marker;
+          if (symbol) {
             fl.when(() => {
-              fl.renderer = { type: "simple", symbol: line } as any;
+              fl.renderer = { type: "simple", symbol } as any;
             });
           }
         } else {
@@ -383,6 +621,33 @@ export function WeatherWiseMap({
               view.graphics.addMany(graphics);
               layerGraphicsRef.current[layer.id] = graphics;
             }
+          }
+        } else if (existing && existing.length) {
+          view.graphics.removeMany(existing);
+          layerGraphicsRef.current[layer.id] = [];
+        }
+      } else if (layer.fetchData) {
+        // Dynamic layer → fetch GeoJSON once, then render as graphics.
+        const existing = layerGraphicsRef.current[layer.id];
+        if (visible) {
+          if (!existing || existing.length === 0) {
+            const controller = new AbortController();
+            layer
+              .fetchData(controller.signal)
+              .then((fc) => {
+                fetchedDataRef.current[layer.id] = fc;
+                const graphics = (fc as any).features
+                  .map((f: any) => featureToGraphic(f, layer.id))
+                  .filter(Boolean) as any[];
+                if (graphics.length) {
+                  view.graphics.addMany(graphics);
+                  layerGraphicsRef.current[layer.id] = graphics;
+                }
+              })
+              .catch((err) => {
+                if (err instanceof DOMException && err.name === "AbortError") return;
+                console.warn(`[map] Failed to load layer ${layer.id}`, err);
+              });
           }
         } else if (existing && existing.length) {
           view.graphics.removeMany(existing);
@@ -455,8 +720,25 @@ export function WeatherWiseMap({
     <div className="relative h-full w-full" aria-label="Interactive map of central Münster">
       <div ref={containerRef} className={cn("h-full w-full", !mapReady && "opacity-0")} />
 
-      {/* View controls (top-right, non-intrusive) */}
-      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+      {/* Layers control (top-left, collapsible) */}
+      <div className="absolute left-3 top-3 z-10">
+        <LayerControl visibility={layerVisibility} onToggle={onToggleLayer} />
+      </div>
+
+      {/* Basemap toggle (top-right) */}
+      <div className="absolute right-3 top-3 z-10">
+        <BasemapToggle
+          basemap={basemap}
+          onToggle={() => {
+            const order: BasemapId[] = ["osm", "satellite"];
+            const i = order.indexOf(basemap);
+            onBasemapChange(order[(i + 1) % order.length]);
+          }}
+        />
+      </div>
+
+      {/* View controls (top-right, below the basemap toggle) */}
+      <div className="absolute right-3 top-16 z-10 flex flex-col gap-1.5">
         <button
           type="button"
           onClick={handleZoomIn}
@@ -493,6 +775,62 @@ export function WeatherWiseMap({
           <div className="flex flex-col items-center gap-2 text-slate-500">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />
             <span className="text-sm">Loading map…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Route computing overlay (transparent, no text — a route being traced) */}
+      {routeLoading && mapReady && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="Computing route"
+            className="pointer-events-auto"
+          >
+            <svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              className="overflow-visible drop-shadow-md"
+              aria-hidden
+            >
+              {/* Soft backing ring so the loader reads on light and dark basemaps */}
+              <circle cx="40" cy="40" r="33" fill="rgba(255,255,255,0.55)" />
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#ffffff" strokeWidth="5" />
+
+              {/* Rotating dashed route arc */}
+              <circle
+                cx="40"
+                cy="40"
+                r="32"
+                fill="none"
+                stroke="#2a7d4f"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray="24 28"
+                className="wis-route-ring"
+              />
+
+              {/* Route path being traced */}
+              <path
+                id="wis-route-path"
+                d="M21 50 C 30 38, 35 55, 47 45 S 59 32, 58 23"
+                fill="none"
+                stroke="#3a9b64"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray="7 8"
+                opacity="0.55"
+              />
+
+              {/* Dot travelling along the route */}
+              <circle r="5" fill="#1f5137">
+                <animateMotion dur="1.6s" repeatCount="indefinite" calcMode="linear">
+                  <mpath href="#wis-route-path" />
+                </animateMotion>
+              </circle>
+            </svg>
           </div>
         </div>
       )}

@@ -18,8 +18,27 @@ export interface GeocodeResult {
   type?: string;
 }
 
-/** Münster viewbox: [lonW, latS, lonE, latN] — slightly wider than the city. */
-const MUNSTER_VIEWBOX = "7.50,51.88,7.78,52.02";
+/**
+ * Study-area viewbox: [lonW, latS, lonE, latN].
+ * Matches the project's study extent — geocoding is hard-bounded to this
+ * box so users can only pick start/destination points inside the study area.
+ */
+const STUDY_VIEWBOX = "7.52992,51.901926,7.736756,52.00964";
+
+/** Study-area bounds as [lonW, latS, lonE, latN]. */
+const STUDY_BOUNDS: [number, number, number, number] = [
+  7.52992, 51.901926, 7.736756, 52.00964,
+];
+
+/**
+ * Whether a [lon, lat] position lies inside the study area.
+ * Used to reject start/destination points outside the project scope.
+ */
+export function isWithinStudyArea(position: [number, number]): boolean {
+  const [lon, lat] = position;
+  const [lonW, latS, lonE, latN] = STUDY_BOUNDS;
+  return lon >= lonW && lon <= lonE && lat >= latS && lat <= latN;
+}
 
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const NOMINATIM_HEADERS: Record<string, string> = {
@@ -49,8 +68,9 @@ export async function geocodeSearch(
     q: effectiveQuery,
     format: "jsonv2",
     limit: String(limit),
-    viewbox: MUNSTER_VIEWBOX,
-    bounded: "0",
+    viewbox: STUDY_VIEWBOX,
+    // Hard-bound results to the study area (only return points inside it).
+    bounded: "1",
     countrycodes: "de",
   });
 

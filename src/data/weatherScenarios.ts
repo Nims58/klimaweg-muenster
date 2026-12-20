@@ -49,30 +49,33 @@ export const WEATHER_SCENARIOS: WeatherScenario[] = [
       text: "text-amber-700",
     },
   },
-  {
-    id: "grip",
-    title: "Rain-shade Route",
-    subtitle: "Rainy",
-    description: "Prefers smooth, suitable surfaces; avoids slippery cobbles and potholes.",
-    icon: "rain",
-    accent: {
-      bg: "bg-sky-50",
-      border: "border-sky-500",
-      text: "text-sky-700",
-    },
-  },
-  {
-    id: "flood",
-    title: "Flood-Aware Route",
-    subtitle: "Heavy rainfall",
-    description: "Avoids bicycle segments intersecting mapped heavy-rain hazards.",
-    icon: "flood",
-    accent: {
-      bg: "bg-blue-50",
-      border: "border-blue-600",
-      text: "text-blue-700",
-    },
-  },
+  // Rain-shade (grip) and Flood-Aware (flood) scenarios are not implemented
+  // yet. They are commented out so they don't appear in the selector; the
+  // types and routing logic remain in place for easy re-enabling later.
+  // {
+  //   id: "grip",
+  //   title: "Rain-shade Route",
+  //   subtitle: "Rainy",
+  //   description: "Prefers smooth, suitable surfaces; avoids slippery cobbles and potholes.",
+  //   icon: "rain",
+  //   accent: {
+  //     bg: "bg-sky-50",
+  //     border: "border-sky-500",
+  //     text: "text-sky-700",
+  //   },
+  // },
+  // {
+  //   id: "flood",
+  //   title: "Flood-Aware Route",
+  //   subtitle: "Heavy rainfall",
+  //   description: "Avoids bicycle segments intersecting mapped heavy-rain hazards.",
+  //   icon: "flood",
+  //   accent: {
+  //     bg: "bg-blue-50",
+  //     border: "border-blue-600",
+  //     text: "text-blue-700",
+  //   },
+  // },
 ];
 
 export function getScenario(id: ScenarioId): WeatherScenario {

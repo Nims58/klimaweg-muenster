@@ -1,126 +1,100 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
-  DepartureTime,
   LayerId,
   Place,
   Route,
   ScenarioId,
-  SelectedRouteId,
 } from "@/types";
-import { DEFAULT_DESTINATION, DEFAULT_ORIGIN } from "@/config/map";
-import { SAMPLE_PLACES, getRouteComparison } from "@/data/sampleRoutes";
-import { fetchBothBrouterRoutes, type BrouterRoute } from "@/lib/brouter";
-import { computeCoolRoute, routeShadeMetrics, COOL_ROUTE_WEIGHT, type CoolRouteResult } from "@/lib/coolRoute";
+import { getScenarioRoute } from "@/data/sampleRoutes";
+import { fetchBrouterRoute, type BrouterRoute } from "@/lib/brouter";
+import { computeCoolRoute, COOL_ROUTE_WEIGHT, type CoolRouteResult } from "@/lib/coolRoute";
+import { getDefaultShadeHour } from "@/lib/shade";
 
 /**
  * Default layer visibility.
  *
- * The bicycle network and tree canopy are on by default: they are small
- * enough to render cheaply and immediately show the real analysis data.
- * Buildings (~54k features) start off to keep the map fast on first load.
+ * All data layers start off so the first load shows a clean basemap only.
+ * Users can turn layers on from the Layers panel when they need them. The
+ * bicycle network (the road overlay) also starts off, so the base map reads
+ * clearly on first load.
  */
 export const DEFAULT_LAYER_VISIBILITY: Record<LayerId, boolean> = {
-  "bicycle-network": true,
-  "green-infrastructure": true,
+  "bicycle-network": false,
+  "green-infrastructure": false,
   buildings: false,
-  "hazard-areas": false,
-  "route-alternatives": true,
 };
 
 export interface AppState {
   origin: Place | null;
   destination: Place | null;
   scenario: ScenarioId;
-  departureTime: DepartureTime;
-  selectedRouteId: SelectedRouteId;
+  /** Hour (7–19) used for the cool-route shade weighting. */
+  hour: number;
   layerVisibility: Record<LayerId, boolean>;
 }
 
 const INITIAL_STATE: AppState = {
-  origin: SAMPLE_PLACES[0], // Hbf
-  destination: SAMPLE_PLACES[1], // Aasee
+  origin: null,
+  destination: null,
   scenario: "fastest",
-  departureTime: { kind: "now" },
-  selectedRouteId: "fastest",
+  hour: getDefaultShadeHour(),
   layerVisibility: DEFAULT_LAYER_VISIBILITY,
 };
 
 /**
- * Convert a BrouterRoute into the app's Route type.
+ * Convert a BrouterRoute into the app's Route type for the active scenario.
  * Environmental indicators and explanations are placeholder (the BRouter
  * engine doesn't compute shade/surface/hazard metrics — that's a future
  * backend concern).
  */
 function brouterToRoute(
-  br: BrouterRoute,
+  br: BrouterRoute | null,
   scenarioId: ScenarioId,
-  kind: "standard" | "weather-adapted",
   coolResult?: CoolRouteResult | null,
 ): Route {
   const explanation: Route["explanation"] = {
     fastest: {
-      title: kind === "standard" ? "Shortest travel time" : "Slower profile",
-      bullets:
-        kind === "standard"
-          ? [
-              "Direct path computed by BRouter using the car-fast profile.",
-              "Optimised for travel time, no weather considerations.",
-            ]
-          : [
-              "Uses the BRouter profile tuned for the active scenario.",
-              "May take a longer path to prioritise the scenario factor.",
-            ],
+      title: "Standard route",
+      bullets: [
+        "Computed by BRouter using the fastbike profile, which favours fast, bike-friendly roads.",
+        "No weather considerations — it is a general-purpose cycling route, not necessarily the absolute fastest between two points.",
+      ],
     },
     cool: {
-      title:
-        kind === "standard"
-          ? "Standard route (not shade-optimised)"
-          : coolResult
-            ? `Shade-optimised (${Math.round(coolResult.avgShade * 100)}% shaded)`
-            : "Shade-oriented routing",
-      bullets:
-        kind === "standard"
-          ? ["Standard routing, no shade optimisation applied."]
-          : coolResult
-            ? [
-                `Route re-optimised on the real bike network to prefer shaded edges.`,
-                `Length-weighted shade (shade_16) along the route: ${Math.round(coolResult.avgShade * 100)}%.`,
-                `Edge cost = length × (1 + ${COOL_ROUTE_WEIGHT} × shade), so shaded streets are favoured.`,
-              ]
-            : [
-                "Uses the BRouter trekking profile as a fallback (shade graph unavailable).",
-                "Shade optimisation from the real network is a backend feature.",
-              ],
+      title: coolResult
+        ? `Shade-optimised (${Math.round(coolResult.avgShade * 100)}% shaded)`
+        : "Shade-optimised routing",
+      bullets: coolResult
+        ? [
+            `Route re-optimised on the real bike network to prefer shaded edges.`,
+            `Length-weighted shade at ${String(coolResult.hour).padStart(2, "0")}:00 along the route: ${Math.round(coolResult.avgShade * 100)}%.`,
+          ]
+        : [
+            "The shade-optimised route could not be computed on the real bike network.",
+          ],
     },
     grip: {
-      title: kind === "standard" ? "Standard route (not surface-optimised)" : "Surface-oriented routing",
-      bullets:
-        kind === "standard"
-          ? ["Standard routing, no surface optimisation applied."]
-          : [
-              "Uses the fastbike profile which prefers smooth surfaces.",
-              "Surface suitability scoring is a future backend feature.",
-            ],
+      title: "Surface-oriented routing",
+      bullets: [
+        "Uses the fastbike profile which prefers smooth surfaces.",
+        "Surface suitability scoring is a future backend feature.",
+      ],
     },
     flood: {
-      title: kind === "standard" ? "Standard route (not hazard-avoiding)" : "Hazard-avoiding routing",
-      bullets:
-        kind === "standard"
-          ? ["Standard routing, no hazard avoidance applied."]
-          : [
-              "Uses the safety profile which avoids exposed sections.",
-              "Flood hazard mapping is a future backend feature.",
-            ],
+      title: "Hazard-avoiding routing",
+      bullets: [
+        "Uses the safety profile which avoids exposed sections.",
+        "Flood hazard mapping is a future backend feature.",
+      ],
     },
   };
 
-  // For the cool scenario, when we have a real shade-graph result, use its
-  // geometry, distance and shade metrics instead of the BRouter route.
-  const useCool =
-    scenarioId === "cool" && kind === "weather-adapted" && coolResult != null;
+  // For the cool scenario, we use only the real shade-graph result (never a
+  // BRouter trekking fallback). For every other scenario, `br` must be present.
+  const useCool = scenarioId === "cool" && coolResult != null;
 
-  const geometry = useCool ? coolResult!.geometry : br.geometry;
-  const distanceM = useCool ? coolResult!.distanceM : br.distanceM;
+  const geometry = useCool ? coolResult!.geometry : br!.geometry;
+  const distanceM = useCool ? coolResult!.distanceM : br!.distanceM;
   // Estimate travel time from distance at a typical city-cycling speed.
   const travelTimeMin = Math.round((distanceM / 1000 / 15) * 60);
 
@@ -130,19 +104,16 @@ function brouterToRoute(
   }
 
   return {
-    id: `brouter-${kind}`,
-    name: kind === "standard" ? "Fastest Route" : "Weather-Adapted Route",
-    kind,
+    id: `brouter-${scenarioId}`,
+    name: "Weather-Adapted Route",
+    kind: "weather-adapted",
     scenarioId,
     geometry,
     distanceM,
     travelTimeMin,
-    description:
-      kind === "standard"
-        ? "Standard bicycle routing via BRouter (car-fast profile)."
-        : useCool
-          ? "Shade-optimised route computed on the real bike network."
-          : `Route computed by BRouter using the ${br.profile} profile.`,
+    description: useCool
+      ? "Shade-optimised route computed on the real bike network."
+      : `Route computed by BRouter using the ${br!.profile} profile.`,
     indicators,
     explanation,
   };
@@ -177,12 +148,8 @@ export function useApp() {
     setState((s) => ({ ...s, scenario }));
   }, []);
 
-  const setDepartureTime = useCallback((time: DepartureTime) => {
-    setState((s) => ({ ...s, departureTime: time }));
-  }, []);
-
-  const selectRoute = useCallback((id: SelectedRouteId) => {
-    setState((s) => ({ ...s, selectedRouteId: id }));
+  const setHour = useCallback((hour: number) => {
+    setState((s) => ({ ...s, hour }));
   }, []);
 
   const swapOriginDestination = useCallback(() => {
@@ -207,19 +174,19 @@ export function useApp() {
   /* ------------------------------------------------------------------ */
   /* Route fetching: BRouter with mock fallback                         */
   /* ------------------------------------------------------------------ */
-  const [brouterRoutes, setBrouterRoutes] = useState<{
-    fastest: BrouterRoute;
-    weatherAdapted: BrouterRoute;
-  } | null>(null);
+  const [brouterRoute, setBrouterRoute] = useState<BrouterRoute | null>(null);
+
+  /** Standard (fastest) route, used as a baseline for distance comparison. */
+  const [standardRoute, setStandardRoute] = useState<BrouterRoute | null>(null);
 
   /** Shade-preferred route computed on the real bike network (cool scenario). */
   const [coolRoute, setCoolRoute] = useState<CoolRouteResult | null>(null);
-  /** Shade metrics for the fastest route (for comparison). */
-  const [fastestShade, setFastestShade] = useState<{
-    avgShade: number;
-    cost: number;
-    totalLengthM: number;
-  } | null>(null);
+
+  /** True while the real shade graph is being loaded / routed (cool scenario). */
+  const [coolRouteLoading, setCoolRouteLoading] = useState(false);
+
+  /** True once a cool-route computation has finished (found or not). */
+  const [coolComputed, setCoolComputed] = useState(false);
 
   useEffect(() => {
     const origin = state.origin;
@@ -230,32 +197,32 @@ export function useApp() {
     const destPos: [number, number] = destination.position as [number, number];
 
     let cancelled = false;
+
+    // The cool scenario is computed only from the real shade graph. The
+    // BRouter trekking profile is never used as a fallback, so skip the fetch.
+    if (state.scenario === "cool") {
+      setRouteLoading(false);
+      setRouteError(null);
+      return;
+    }
+
     setRouteLoading(true);
     setRouteError(null);
 
-    fetchBothBrouterRoutes(originPos, destPos, state.scenario)
+    fetchBrouterRoute(originPos, destPos, state.scenario)
       .then((result) => {
         if (cancelled) return;
-        if (result) {
-          setBrouterRoutes(result);
-          setIsUsingBrouter(true);
-        } else {
-          setBrouterRoutes(null);
-          setIsUsingBrouter(false);
-          setRouteError(
-            "BRouter server not reachable. Showing illustrative sample routes instead. " +
-              "Start the BRouter server for real routing (see README).",
-          );
-        }
+        setBrouterRoute(result);
+        setIsUsingBrouter(true);
       })
       .catch((err) => {
         if (cancelled) return;
-        setBrouterRoutes(null);
+        setBrouterRoute(null);
         setIsUsingBrouter(false);
         setRouteError(
-          "Failed to fetch routes: " +
+          "Failed to fetch route: " +
             (err?.message ?? "unknown error") +
-            ". Showing illustrative sample routes.",
+            ". Showing illustrative sample route.",
         );
       })
       .finally(() => {
@@ -268,108 +235,124 @@ export function useApp() {
   }, [state.origin, state.destination, state.scenario]);
 
   /* ------------------------------------------------------------------ */
+  /* Standard (fastest) route: baseline for distance comparison          */
+  /* ------------------------------------------------------------------ */
+  useEffect(() => {
+    const origin = state.origin;
+    const destination = state.destination;
+    if (!origin || !destination) return;
+
+    const originPos: [number, number] = origin.position as [number, number];
+    const destPos: [number, number] = destination.position as [number, number];
+
+    let cancelled = false;
+    fetchBrouterRoute(originPos, destPos, "fastest")
+      .then((result) => {
+        if (cancelled) return;
+        setStandardRoute(result);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setStandardRoute(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.origin, state.destination]);
+
+  /* ------------------------------------------------------------------ */
   /* Cool route: shade-weighted routing on the real bike network         */
   /* ------------------------------------------------------------------ */
   useEffect(() => {
     if (state.scenario !== "cool") {
       setCoolRoute(null);
-      setFastestShade(null);
+      setCoolRouteLoading(false);
+      setCoolComputed(false);
       return;
     }
     const origin = state.origin;
     const destination = state.destination;
-    if (!origin || !destination) return;
+    if (!origin || !destination) {
+      setCoolRouteLoading(false);
+      setCoolComputed(false);
+      return;
+    }
 
     const originPos = origin.position as [number, number];
     const destPos = destination.position as [number, number];
 
     let cancelled = false;
+    setCoolRouteLoading(true);
+    setCoolComputed(false);
     (async () => {
-      // Compute the shade-preferred route on the real graph.
-      const cool = await computeCoolRoute(originPos, destPos);
+      // Compute the shade-preferred route on the real graph for the hour.
+      const cool = await computeCoolRoute(originPos, destPos, COOL_ROUTE_WEIGHT, state.hour);
       if (cancelled) return;
       setCoolRoute(cool);
-
-      // Also compute shade metrics for the fastest route (if available)
-      // so the UI can compare shade coverage.
-      if (brouterRoutes?.fastest) {
-        const metrics = await routeShadeMetrics(
-          brouterRoutes.fastest.geometry.coordinates as [number, number][],
-        );
-        if (!cancelled) setFastestShade(metrics);
-      }
+      setCoolRouteLoading(false);
+      setCoolComputed(true);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [state.origin, state.destination, state.scenario, brouterRoutes]);
+  }, [state.origin, state.destination, state.scenario, state.hour]);
 
   /* ------------------------------------------------------------------ */
   /* Combine routes (BRouter or mock)                                    */
   /* ------------------------------------------------------------------ */
   const routes = useMemo(() => {
-    if (isUsingBrouter && brouterRoutes) {
-      const fastest = brouterToRoute(
-        brouterRoutes.fastest,
-        state.scenario,
-        "standard",
-      );
-      const weatherAdapted = brouterToRoute(
-        brouterRoutes.weatherAdapted,
-        state.scenario,
-        "weather-adapted",
-        coolRoute,
-      );
+    // No route until both origin and destination are set.
+    if (!state.origin || !state.destination) return null;
 
-      // Attach shade metrics to the fastest route when available (cool scenario).
-      if (state.scenario === "cool" && fastestShade) {
-        fastest.indicators.shadedPercentage = fastestShade.avgShade;
-      }
+    // Cool scenario: use only the real shade-graph route — never the BRouter
+    // trekking fallback. While it's being computed, show nothing (the loading
+    // indicator gives feedback); if no route could be computed, the UI shows a
+    // clear message instead.
+    if (state.scenario === "cool") {
+      if (coolRouteLoading || !coolRoute) return null;
+      return brouterToRoute(null, "cool", coolRoute);
+    }
 
-      const selected =
-        state.selectedRouteId === "fastest" ? fastest : weatherAdapted;
-      return { fastest, weatherAdapted, selected };
+    if (isUsingBrouter && brouterRoute) {
+      return brouterToRoute(brouterRoute, state.scenario, null);
     }
 
     // Fallback to mock data
-    const comparison = getRouteComparison(state.scenario);
-    const selected =
-      state.selectedRouteId === "fastest"
-        ? comparison.fastest
-        : comparison.weatherAdapted;
-    return {
-      fastest: comparison.fastest,
-      weatherAdapted: comparison.weatherAdapted,
-      selected,
-    };
-  }, [
-    state.scenario,
-    state.selectedRouteId,
-    isUsingBrouter,
-    brouterRoutes,
-    coolRoute,
-    fastestShade,
-  ]);
+    return getScenarioRoute(state.scenario);
+  }, [state.origin, state.destination, state.scenario, isUsingBrouter, brouterRoute, coolRoute, coolRouteLoading]);
 
-  /** Origin/destination positions for the map markers. */
-  const originPosition = state.origin?.position ?? (DEFAULT_ORIGIN as [number, number]);
-  const destinationPosition =
-    state.destination?.position ?? (DEFAULT_DESTINATION as [number, number]);
+  /** Origin/destination positions for the map markers (null when unset). */
+  const originPosition = state.origin?.position ?? null;
+  const destinationPosition = state.destination?.position ?? null;
+
+  /**
+   * True when the cool scenario is active, origin/destination are set, the
+   * shade graph has finished computing, but no shade-optimised route was found.
+   */
+  const coolRouteNotFound =
+    state.scenario === "cool" &&
+    !!state.origin &&
+    !!state.destination &&
+    coolComputed &&
+    !coolRoute;
 
   return {
     state,
     routes,
+    standardRoute,
     originPosition,
     destinationPosition,
     routeLoading,
     routeError,
     isUsingBrouter,
+    coolRouteLoading,
+    coolRouteNotFound,
     setOrigin,
     setDestination,
     setScenario,
-    setDepartureTime,
-    selectRoute,
+    setHour,
     swapOriginDestination,
     toggleLayer,
     reset,

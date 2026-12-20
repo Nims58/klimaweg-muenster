@@ -15,7 +15,7 @@
 
 import type { LineString } from "@/types";
 import {
-  getShadeGraph,
+  getCorridorGraph,
   nearestNode,
   dijkstraShade,
   pathToCoords,
@@ -30,16 +30,18 @@ export interface CoolRouteResult {
   geometry: LineString;
   /** Total distance in metres. */
   distanceM: number;
-  /** Length-weighted average shade_16 along the route (0–1). */
+  /** Length-weighted average shade at the routing hour along the route (0–1). */
   avgShade: number;
   /** Shade-weighted total cost (for comparison / debugging). */
   cost: number;
+  /** The hour (7–19) used for the shade weighting. */
+  hour: number;
   /** True when the route was computed from the real graph; false on fallback. */
   fromGraph: boolean;
 }
 
 /**
- * Compute a shade-preferred route between two points.
+ * Compute a shade-preferred route between two points for a given hour.
  *
  * Returns null if the graph could not be loaded or no path exists (the
  * caller should fall back to the BRouter weather route).
@@ -48,8 +50,12 @@ export async function computeCoolRoute(
   originLonLat: [number, number],
   destLonLat: [number, number],
   weight: number = COOL_ROUTE_WEIGHT,
+  hour: number = 16,
 ): Promise<CoolRouteResult | null> {
-  const graph = await getShadeGraph();
+  // Fetch only the corridor around the route (spatially filtered, with just
+  // the current hour's shade field) instead of the whole network, so switching
+  // to the cool route is fast.
+  const graph = await getCorridorGraph(originLonLat, destLonLat, hour, weight);
   if (!graph) return null;
 
   const sourceId = nearestNode(originLonLat, graph);
@@ -57,14 +63,14 @@ export async function computeCoolRoute(
   if (sourceId === null || targetId === null) return null;
   if (sourceId === targetId) return null;
 
-  const path = dijkstraShade(sourceId, targetId, graph, weight);
+  const path = dijkstraShade(sourceId, targetId, graph, weight, hour);
   if (!path || path.length < 2) return null;
 
   const coords = pathToCoords(path, graph);
   if (coords.length < 2) return null;
 
   // Compute the shade metrics for the resulting route.
-  const metrics = computeShadeCost(coords, weight, graph);
+  const metrics = computeShadeCost(coords, weight, graph, hour);
   if (!metrics) return null;
 
   return {
@@ -72,20 +78,8 @@ export async function computeCoolRoute(
     distanceM: metrics.totalLengthM,
     avgShade: metrics.avgShade,
     cost: metrics.cost,
+    hour,
     fromGraph: true,
   };
 }
 
-/**
- * Convenience: compute the shade metrics for an existing route geometry
- * (e.g. the BRouter fastest route) so the UI can show a "shade score" for
- * comparison against the cool route.
- */
-export async function routeShadeMetrics(
-  routeCoords: [number, number][],
-  weight: number = COOL_ROUTE_WEIGHT,
-): Promise<{ avgShade: number; cost: number; totalLengthM: number } | null> {
-  const graph = await getShadeGraph();
-  if (!graph) return null;
-  return computeShadeCost(routeCoords, weight, graph);
-}

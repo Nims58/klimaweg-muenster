@@ -1,8 +1,4 @@
 import type { MapLayer } from "@/types";
-import {
-  sampleHazardAreas,
-  sampleRouteAlternatives,
-} from "./sampleLayers";
 
 /**
  * Layer catalogue for the map.
@@ -14,9 +10,6 @@ import {
  *  - buildings: ALB/ADNW building footprints along Münster roads
  *               (buildings_along_munster_roads.geojson, ~54k features →
  *               rendered via vector tiling)
- *
- * Placeholder layers (illustrative, pending the geospatial analysis backend):
- *  - hazard-areas (Rainfall), route-alternatives (Temperature)
  */
 export const MAP_LAYERS: MapLayer[] = [
   {
@@ -26,34 +19,28 @@ export const MAP_LAYERS: MapLayer[] = [
     isPlaceholder: false,
     service:
       "https://services1.arcgis.com/W47q82gM5Y2xNen1/arcgis/rest/services/muenster_bike_routes/FeatureServer/0",
+    geometryType: "polyline",
+    legend: { type: "line", color: "#38bdf8" },
   },
   {
     id: "green-infrastructure",
     label: "Trees",
-    description: "Tree canopy patches (NDVI)",
+    description: "Trees (Stadt Münster)",
     isPlaceholder: false,
-    url: "/data/trees.geojson",
+    service:
+      "https://services1.arcgis.com/W47q82gM5Y2xNen1/arcgis/rest/services/Munster_Baume/FeatureServer/3",
+    geometryType: "point",
+    legend: { type: "point", color: "#4ade80" },
   },
   {
     id: "buildings",
     label: "Buildings",
-    description: "Building footprints (ALB/ADNW)",
+    description: "Building footprints (OSM + LoD1 heights)",
     isPlaceholder: false,
-    url: "/data/buildings_along_munster_roads.geojson",
-  },
-  {
-    id: "hazard-areas",
-    label: "Rainfall",
-    description: "Rainfall data",
-    isPlaceholder: true,
-    data: sampleHazardAreas,
-  },
-  {
-    id: "route-alternatives",
-    label: "Temperature",
-    description: "Temperature Layer",
-    isPlaceholder: true,
-    data: sampleRouteAlternatives,
+    service:
+      "https://services1.arcgis.com/W47q82gM5Y2xNen1/arcgis/rest/services/buildings_muenster/FeatureServer/0",
+    geometryType: "polygon",
+    legend: { type: "polygon", color: "#cbd5e1" },
   },
 ];
 

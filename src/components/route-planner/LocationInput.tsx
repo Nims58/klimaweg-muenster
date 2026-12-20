@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, LocateFixed, MapPin, Navigation, Search, X } from "lucide-react";
 import type { Place } from "@/types";
 import { cn } from "@/lib/utils";
-import { geocodeSearch, type GeocodeResult } from "@/lib/geocode";
+import { geocodeSearch, isWithinStudyArea, type GeocodeResult } from "@/lib/geocode";
 
 interface LocationInputProps {
   label: string;
@@ -102,6 +102,13 @@ export function LocationInput({
   }, []);
 
   const handleSelect = (result: GeocodeResult) => {
+    // Only allow points inside the study area (project scope).
+    if (!isWithinStudyArea(result.position)) {
+      alert(
+        "This point is outside the Münster study area. Please choose a point within the study area.",
+      );
+      return;
+    }
     const place: Place = {
       id: result.id,
       name: result.name,

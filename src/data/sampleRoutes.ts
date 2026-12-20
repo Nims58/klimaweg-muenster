@@ -1,10 +1,9 @@
 import type {
   Place,
   Route,
-  RouteComparison,
   ScenarioId,
 } from "@/types";
-import { fastestRouteGeometry, weatherRouteGeometry } from "./sampleLayers";
+import { weatherRouteGeometry } from "./sampleLayers";
 
 /**
  * Sample route data for the prototype.
@@ -32,54 +31,6 @@ export const SAMPLE_PLACES: Place[] = [
 /* ------------------------------------------------------------------ */
 /* Route builders                                                      */
 /* ------------------------------------------------------------------ */
-
-function buildFastestRoute(): Route {
-  return {
-    id: "route-fastest",
-    name: "Fastest Route",
-    kind: "standard",
-    scenarioId: "fastest",
-    geometry: fastestRouteGeometry,
-    distanceM: 2350,
-    travelTimeMin: 12,
-    description: "Standard bicycle routing, optimised for travel time.",
-    indicators: {},
-    explanation: {
-      fastest: {
-        title: "Shortest travel time",
-        bullets: [
-          "Direct path through the Altstadt to the Aasee.",
-          // "Uses the most efficient segments of the bicycle network.",
-          "No weather considerations applied.",
-        ],
-      },
-      cool: {
-        title: "Standard route (not shade-optimised)",
-        bullets: [
-          "Passes through open streets with limited tree cover.",
-          // "About 35% of this route has building or tree shade.",
-          "Consider the Cool Route for more shaded segments.",
-        ],
-      },
-      grip: {
-        title: "Standard route (not surface-optimised)",
-        bullets: [
-          "Includes several cobblestone sections in the Altstadt.",
-          // "Surface suitability score: 62 / 100 in wet conditions.",
-          // "Consider the Grip Route for smoother surfaces.",
-        ],
-      },
-      flood: {
-        title: "Standard route (not hazard-avoiding)",
-        bullets: [
-          // "Passes near two mapped heavy-rain hazard areas.",
-          // "About 18% of the route length is within hazard zones.",
-          "Consider the Flood-Aware Route to reduce exposure.",
-        ],
-      },
-    },
-  };
-}
 
 function buildWeatherRoute(scenarioId: ScenarioId): Route {
   // Illustrative metrics vary slightly by scenario.
@@ -150,15 +101,12 @@ function buildWeatherRoute(scenarioId: ScenarioId): Route {
 }
 
 /**
- * Get the route comparison for a given scenario.
+ * Get the single route for a given scenario.
  *
- * In the prototype this returns the same two geometries with
+ * In the prototype this returns the weather-adapted geometry with
  * scenario-appropriate metrics. A future backend will compute
  * actual weather-weighted routes.
  */
-export function getRouteComparison(scenarioId: ScenarioId): RouteComparison {
-  return {
-    fastest: buildFastestRoute(),
-    weatherAdapted: buildWeatherRoute(scenarioId),
-  };
+export function getScenarioRoute(scenarioId: ScenarioId): Route {
+  return buildWeatherRoute(scenarioId);
 }

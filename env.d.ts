@@ -2,8 +2,8 @@
 
 interface ImportMetaEnv {
   /**
-   * Web-tile URL template for the basemap (with {level}, {row}, {col}).
-   * Defaults to a public Esri street basemap.
+   * Web-tile URL template for the basemap (with {z}, {x}, {y}).
+   * Defaults to the standard OpenStreetMap raster basemap.
    */
   readonly VITE_MAP_STYLE?: string;
   /**

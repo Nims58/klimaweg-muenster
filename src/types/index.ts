@@ -27,13 +27,6 @@ export interface Place {
  */
 export type ScenarioId = "fastest" | "cool" | "grip" | "flood";
 
-export type DepartureTime =
-  | { kind: "now" }
-  | { kind: "time"; time: string }; // "HH:mm" 24h
-
-/** Which route is currently selected in the results list. */
-export type SelectedRouteId = "fastest" | "weather";
-
 /* ------------------------------------------------------------------ */
 /* Routes                                                              */
 /* ------------------------------------------------------------------ */
@@ -84,12 +77,6 @@ export interface Route {
   scenarioId: ScenarioId;
 }
 
-/** Result returned by a (future) routing backend for one scenario. */
-export interface RouteComparison {
-  fastest: Route;
-  weatherAdapted: Route;
-}
-
 /* ------------------------------------------------------------------ */
 /* Map layers                                                          */
 /* ------------------------------------------------------------------ */
@@ -97,9 +84,7 @@ export interface RouteComparison {
 export type LayerId =
   | "bicycle-network"
   | "buildings"
-  | "green-infrastructure"
-  | "hazard-areas"
-  | "route-alternatives";
+  | "green-infrastructure";
 
 export interface MapLayer {
   id: LayerId;
@@ -125,6 +110,25 @@ export interface MapLayer {
    * dataset). Takes precedence over `url` when both are set.
    */
   service?: string;
+  /**
+   * Async data source for dynamic layers (e.g. live sensor data fetched
+   * from an external API). Called when the layer is first shown; the
+   * returned GeoJSON is rendered as individual graphics (like `data`).
+   */
+  fetchData?: (signal?: AbortSignal) => Promise<FeatureCollection>;
+  /**
+   * Geometry type of a `service` layer, used to pick the matching symbol
+   * (line / fill / marker). Only required when `service` is set.
+   */
+  geometryType?: "point" | "polyline" | "polygon";
+  /**
+   * Legend swatch shown in the layer control panel. Describes how the
+   * layer is rendered on the map (line / point / polygon + colour).
+   */
+  legend?: {
+    type: "line" | "point" | "polygon";
+    color: string;
+  };
 }
 
 /* ------------------------------------------------------------------ */

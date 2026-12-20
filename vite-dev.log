@@ -1,0 +1,444 @@
+
+> muenster-weatherwise-cycling@0.1.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v8.3.7[39m  [2mready in [0m[1m651[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m12:47:47 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e21268a-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:47:52 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e213cd8-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:48:39 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e21f31c-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:49:32 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e22c2f3-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:50:36 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e23be6d-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:50:44 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e23dc0a-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:50:58 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e24120b-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:17 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e245d41-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:22 PM[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m12:51:23 PM[22m [36m[1m[vite][22m[39m server restarted.
+[2m12:51:26 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e247f75-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:26 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e247fc2-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:33 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e249862-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:35 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e24a167-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:51:48 PM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a28e24d61d-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m12:53:42 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m12:53:47 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m12:53:51 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m12:53:53 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m8:40:41 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a2926547ee-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m8:44:08 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a2926873a2-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m8:44:15 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292688cff-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m8:44:21 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a29268a70a-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m8:58:25 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292758514-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:12:11 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m9:12:24 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m9:12:28 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx, /src/components/map/LayerControl.tsx[22m
+[2m9:12:35 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx, /src/components/map/LayerControl.tsx[22m
+[2m9:12:45 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx, /src/components/map/LayerControl.tsx[22m
+[2m9:12:52 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m9:13:20 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:13:20 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:13:26 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:548:9
+    546 |  
+    547 |      // `extent-change` fires on pan and zoom (including animated goTos).
+    548 |      view.on("extent-change", onExtentChange);
+        |           ^
+    549 |  
+    550 |      return () => {
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17649:10
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17595:10
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17649:10
+
+[2m9:13:26 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m9:13:26 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292833e98-basemap-3') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:13:26 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292834067-basemap-4') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:13:37 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:13:39 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a29283774c-basemap-5') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:13:45 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:14:06 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:14:14 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:14:18 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/MapLegend.tsx[22m
+[2m9:14:34 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m9:14:39 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m9:51:54 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292a67ec9-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:52:03 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292a6a1a7-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:56:15 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx, /src/components/layout/AboutDialog.tsx, /src/components/map/WeatherWiseMap.tsx, /src/components/layout/AppHeader.tsx[22m
+[2m9:56:17 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx, /src/components/layout/AboutDialog.tsx, /src/components/map/WeatherWiseMap.tsx, /src/components/layout/AppHeader.tsx[22m
+[2m9:56:20 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/BasemapToggle.tsx[22m
+[2m9:56:22 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:56:27 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/map/WeatherWiseMap.tsx[22m
+[2m9:56:33 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m9:56:46 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292aaf423-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m9:58:30 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292ac88e2-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:00:07 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292ae03fc-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:01:27 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292af3ca0-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:03:59 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b18cbd-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:04:15 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b1cd28-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:05:39 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b313b3-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:08:09 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mReact has detected a change in the order of Hooks called by App. This will lead to bugs and errors if not fixed. For more information, read the Rules of Hooks: https://react.dev/link/rules-of-hooks
+
+   Previous render            Next render
+   ------------------------------------------------------
+1. useState                   useState
+2. useState                   useState
+3. useState                   useState
+4. useState                   useState
+5. useCallback                useCallback
+6. useCallback                useCallback
+7. useCallback                useCallback
+8. useCallback                useCallback
+9. useCallback                useCallback
+10. useCallback               useCallback
+11. useCallback               useCallback
+12. useState                  useState
+13. useState                  useState
+14. useState                  useState
+15. useEffect                 useState
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mError[22m: Should have a queue. You are likely calling Hooks conditionally, which is not allowed. (https://react.dev/link/invalid-hook-call)
+[39m > updateReducerImpl node_modules/react-dom/cjs/react-dom-client.development.js:8355:14
+ > updateReducer node_modules/react-dom/cjs/react-dom-client.development.js:8350:13
+ > Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:29181:17
+ > exports.useState node_modules/react/cjs/react.development.js:1309:33
+ > useApp src/hooks/useApp.ts:191:50
+    189 |  
+    190 |    /** True while the real shade graph is being loaded / routed (cool scenario). */
+    191 |    const [coolRouteLoading, setCoolRouteLoading] = useState(false);
+        |                                                    ^
+    192 |  
+    193 |    useEffect(() => {
+ > App src/App.tsx:22:14
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:19
+ > renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:21
+ > updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:18
+ > beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:17
+
+[2m10:08:09 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:624:11
+    622 |  
+    623 |      return () => {
+    624 |        view.off("extent-change", onExtentChange);
+        |             ^
+    625 |      };
+    626 |    }, [viewRef, mapReady]);
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17617:10
+ > flushPassiveEffects node_modules/react-dom/cjs/react-dom-client.development.js:20130:8
+ > flushPendingEffects node_modules/react-dom/cjs/react-dom-client.development.js:20060:13
+
+[2m10:08:09 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mReact has detected a change in the order of Hooks called by App. This will lead to bugs and errors if not fixed. For more information, read the Rules of Hooks: https://react.dev/link/rules-of-hooks
+
+   Previous render            Next render
+   ------------------------------------------------------
+1. useState                   useState
+2. useState                   useState
+3. useState                   useState
+4. useState                   useState
+5. useCallback                useCallback
+6. useCallback                useCallback
+7. useCallback                useCallback
+8. useCallback                useCallback
+9. useCallback                useCallback
+10. useCallback               useCallback
+11. useCallback               useCallback
+12. useState                  useState
+13. useState                  useState
+14. useState                  useState
+15. useEffect                 useState
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mError[22m: Should have a queue. You are likely calling Hooks conditionally, which is not allowed. (https://react.dev/link/invalid-hook-call)
+[39m > updateReducerImpl node_modules/react-dom/cjs/react-dom-client.development.js:8355:14
+ > updateReducer node_modules/react-dom/cjs/react-dom-client.development.js:8350:13
+ > Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:29181:17
+ > exports.useState node_modules/react/cjs/react.development.js:1309:33
+ > useApp src/hooks/useApp.ts:191:50
+    189 |  
+    190 |    /** True while the real shade graph is being loaded / routed (cool scenario). */
+    191 |    const [coolRouteLoading, setCoolRouteLoading] = useState(false);
+        |                                                    ^
+    192 |  
+    193 |    useEffect(() => {
+ > App src/App.tsx:22:14
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:19
+ > renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:21
+ > updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:18
+ > beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:17
+
+[2m10:08:09 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:08:09 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:624:11
+    622 |  
+    623 |      return () => {
+    624 |        view.off("extent-change", onExtentChange);
+        |             ^
+    625 |      };
+    626 |    }, [viewRef, mapReady]);
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17617:10
+ > flushPassiveEffects node_modules/react-dom/cjs/react-dom-client.development.js:20130:8
+ > flushPendingEffects node_modules/react-dom/cjs/react-dom-client.development.js:20060:13
+
+[2m10:08:09 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:08:11 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:08:11 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b56642-basemap-3') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:08:11 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b56620-basemap-5') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:08:13 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:08:13 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:08:14 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:08:16 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:08:42 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:08:48 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:08:53 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b60bfd-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:09:32 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b6a1b9-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:09:50 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b6e6b9-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:11:43 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b8a2fd-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:12:10 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292b90d94-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:15:45 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:15:51 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:15:52 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mError[22m: Should have a queue. You are likely calling Hooks conditionally, which is not allowed. (https://react.dev/link/invalid-hook-call)
+[39m > updateReducerImpl node_modules/react-dom/cjs/react-dom-client.development.js:8355:14
+ > updateReducer node_modules/react-dom/cjs/react-dom-client.development.js:8350:13
+ > Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:29181:17
+ > exports.useState node_modules/react/cjs/react.development.js:1309:33
+ > useApp src/hooks/useApp.ts:193:42
+    191 |  
+    192 |    /** True once a cool-route computation has finished (found or not). */
+    193 |    const [coolComputed, setCoolComputed] = useState(false);
+        |                                            ^
+    194 |  
+    195 |    useEffect(() => {
+ > App src/App.tsx:22:14
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:19
+ > renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:21
+ > updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:18
+ > beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:17
+
+[2m10:15:52 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:624:11
+    622 |  
+    623 |      return () => {
+    624 |        view.off("extent-change", onExtentChange);
+        |             ^
+    625 |      };
+    626 |    }, [viewRef, mapReady]);
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17617:10
+ > flushPassiveEffects node_modules/react-dom/cjs/react-dom-client.development.js:20130:8
+ > flushPendingEffects node_modules/react-dom/cjs/react-dom-client.development.js:20060:13
+
+[2m10:15:52 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mReact has detected a change in the order of Hooks called by App. This will lead to bugs and errors if not fixed. For more information, read the Rules of Hooks: https://react.dev/link/rules-of-hooks
+
+   Previous render            Next render
+   ------------------------------------------------------
+1. useState                   useState
+2. useState                   useState
+3. useState                   useState
+4. useState                   useState
+5. useCallback                useCallback
+6. useCallback                useCallback
+7. useCallback                useCallback
+8. useCallback                useCallback
+9. useCallback                useCallback
+10. useCallback               useCallback
+11. useCallback               useCallback
+12. useState                  useState
+13. useState                  useState
+14. useState                  useState
+15. useState                  useState
+16. useEffect                 useState
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mError[22m: Should have a queue. You are likely calling Hooks conditionally, which is not allowed. (https://react.dev/link/invalid-hook-call)
+[39m > updateReducerImpl node_modules/react-dom/cjs/react-dom-client.development.js:8355:14
+ > updateReducer node_modules/react-dom/cjs/react-dom-client.development.js:8350:13
+ > Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:29181:17
+ > exports.useState node_modules/react/cjs/react.development.js:1309:33
+ > useApp src/hooks/useApp.ts:193:42
+    191 |  
+    192 |    /** True once a cool-route computation has finished (found or not). */
+    193 |    const [coolComputed, setCoolComputed] = useState(false);
+        |                                            ^
+    194 |  
+    195 |    useEffect(() => {
+ > App src/App.tsx:22:14
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:19
+ > renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:21
+ > updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:18
+ > beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:17
+
+[2m10:15:52 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:624:11
+    622 |  
+    623 |      return () => {
+    624 |        view.off("extent-change", onExtentChange);
+        |             ^
+    625 |      };
+    626 |    }, [viewRef, mapReady]);
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17617:10
+ > flushPassiveEffects node_modules/react-dom/cjs/react-dom-client.development.js:20130:8
+ > flushPendingEffects node_modules/react-dom/cjs/react-dom-client.development.js:20060:13
+
+[2m10:15:52 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:52 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mReact has detected a change in the order of Hooks called by App. This will lead to bugs and errors if not fixed. For more information, read the Rules of Hooks: https://react.dev/link/rules-of-hooks
+
+   Previous render            Next render
+   ------------------------------------------------------
+1. useState                   useState
+2. useState                   useState
+3. useState                   useState
+4. useState                   useState
+5. useCallback                useCallback
+6. useCallback                useCallback
+7. useCallback                useCallback
+8. useCallback                useCallback
+9. useCallback                useCallback
+10. useCallback               useCallback
+11. useCallback               useCallback
+12. useState                  useState
+13. useState                  useState
+14. useState                  useState
+15. useState                  useState
+16. useEffect                 useState
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[2m10:15:53 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mError[22m: Should have a queue. You are likely calling Hooks conditionally, which is not allowed. (https://react.dev/link/invalid-hook-call)
+[39m > updateReducerImpl node_modules/react-dom/cjs/react-dom-client.development.js:8355:14
+ > updateReducer node_modules/react-dom/cjs/react-dom-client.development.js:8350:13
+ > Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:29181:17
+ > exports.useState node_modules/react/cjs/react.development.js:1309:33
+ > useApp src/hooks/useApp.ts:193:42
+    191 |  
+    192 |    /** True once a cool-route computation has finished (found or not). */
+    193 |    const [coolComputed, setCoolComputed] = useState(false);
+        |                                            ^
+    194 |  
+    195 |    useEffect(() => {
+ > App src/App.tsx:22:14
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:19
+ > renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:21
+ > updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:18
+ > beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:17
+
+[2m10:15:53 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:53 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: view.off is not a function
+[39m > src/components/map/WeatherWiseMap.tsx:624:11
+    622 |  
+    623 |      return () => {
+    624 |        view.off("extent-change", onExtentChange);
+        |             ^
+    625 |      };
+    626 |    }, [viewRef, mapReady]);
+ > Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28668:12
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1045:29
+ > commitHookEffectListUnmount node_modules/react-dom/cjs/react-dom-client.development.js:13815:16
+ > commitHookPassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13846:10
+ > commitPassiveUnmountEffectsInsideOfDeletedTree_begin node_modules/react-dom/cjs/react-dom-client.development.js:17754:12
+ > recursivelyTraversePassiveUnmountEffects node_modules/react-dom/cjs/react-dom-client.development.js:17575:12
+ > commitPassiveUnmountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:17617:10
+ > flushPassiveEffects node_modules/react-dom/cjs/react-dom-client.development.js:20130:8
+ > flushPendingEffects node_modules/react-dom/cjs/react-dom-client.development.js:20060:13
+
+[2m10:15:53 AM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <WeatherWiseMap> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m10:15:53 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:15:53 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bc7478-basemap-8') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:15:53 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bc74c6-basemap-3') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:15:54 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bc7508-basemap-3') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:15:56 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:16:01 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:16:04 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.tsx[22m
+[2m10:16:07 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:16:08 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:16:11 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:16:14 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/route-planner/RoutePlanner.tsx[22m
+[2m10:16:18 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:16:23 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bce86f-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:17:31 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bdf17a-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:17:57 AM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:19:07 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292bf69ca-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:22:26 AM[22m [36m[1m[vite][22m[39m [32mvite.config.ts changed, restarting server...[39m
+[2m10:22:27 AM[22m [36m[1m[vite][22m[39m server restarted.
+[2m10:22:31 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292c286d6-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
+[2m10:22:31 AM[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[@arcgis/core/Basemap] #load() Failed to load basemap (title: 'Basemap', id: '1a292c286f9-basemap-0') { type: "error", name: "AbortError", message: "Aborted", details: undefined }
