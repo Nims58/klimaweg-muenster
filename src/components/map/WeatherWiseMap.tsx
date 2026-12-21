@@ -5,10 +5,12 @@ import MapView from "@arcgis/core/views/MapView";
 import Basemap from "@arcgis/core/Basemap";
 import WebTileLayer from "@arcgis/core/layers/WebTileLayer";
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
+import WMSLayer from "@arcgis/core/layers/WMSLayer";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Polyline from "@arcgis/core/geometry/Polyline";
 import Polygon from "@arcgis/core/geometry/Polygon";
+import Circle from "@arcgis/core/geometry/Circle";
 import Extent from "@arcgis/core/geometry/Extent";
 import { geographicToWebMercator } from "@arcgis/core/geometry/support/webMercatorUtils";
 import { INITIAL_VIEW, STUDY_AREA, BASEMAPS, DEFAULT_BASEMAP_ID, type BasemapId, type BasemapOption } from "@/config/map";
@@ -78,6 +80,9 @@ const LAYER_STYLE: Record<LayerId, TileStyle> = {
       outline: { color: "#94a3b8", width: 0.5 },
     } as any,
   },
+  // The wind layer is a WMS service styled server-side (wind barbs), so it
+  // has no client-side symbol.
+  wind: {},
 };
 
 /** Build an ArcGIS Basemap from a configured basemap option. */
@@ -207,6 +212,14 @@ export function WeatherWiseMap({
   const tileLayersRef = useRef<Partial<Record<LayerId, VectorTileLayer>>>({});
   /** Native ArcGIS FeatureLayers (for hosted FeatureServer layers). */
   const serviceLayersRef = useRef<Partial<Record<LayerId, any>>>({});
+  /** Native ArcGIS WMSLayers (for WMS services, e.g. DWD wind). */
+  const wmsLayersRef = useRef<Partial<Record<LayerId, any>>>({});
+  /** Live-location graphic (blue dot + accuracy circle). */
+  const locationGraphicRef = useRef<any>(null);
+  /** Accuracy-circle graphic for the live location. */
+  const locationAccuracyRef = useRef<any>(null);
+  /** Watch handle for the live geolocation watch. */
+  const locationWatchRef = useRef<number | null>(null);
   /** The route geometry we last zoomed to (to avoid re-zooming on re-render). */
   const lastZoomedRouteRef = useRef<LineString | null>(null);
   /** Handle for the route "draw-in" animation frame. */
@@ -299,6 +312,8 @@ export function WeatherWiseMap({
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  /** Whether live user-location tracking is active. */
+  const [liveLocation, setLiveLocation] = useState(false);
 
   /* ---------------------------------------------------------------- */
   /* Create the MapView once (on mount)                                 */
@@ -381,8 +396,12 @@ export function WeatherWiseMap({
         for (const layer of Object.values(serviceLayersRef.current)) {
           if (layer) map.remove(layer);
         }
+        for (const layer of Object.values(wmsLayersRef.current)) {
+          if (layer) map.remove(layer);
+        }
       }
       serviceLayersRef.current = {};
+      wmsLayersRef.current = {};
       const view = viewRef.current;
       if (view) {
         view.destroy?.();
@@ -406,6 +425,16 @@ export function WeatherWiseMap({
   /* Cancel any route draw-in animation on unmount. */
   useEffect(() => {
     return () => cancelRouteAnim();
+  }, []);
+
+  /* Stop live-location tracking on unmount. */
+  useEffect(() => {
+    return () => {
+      if (locationWatchRef.current != null) {
+        navigator.geolocation.clearWatch(locationWatchRef.current);
+        locationWatchRef.current = null;
+      }
+    };
   }, []);
 
   /* ---------------------------------------------------------------- */
@@ -543,8 +572,9 @@ export function WeatherWiseMap({
   /* ---------------------------------------------------------------- */
   /* Data layers (toggle visibility)                                    */
   /*                                                                    */
-  /* Three rendering strategies:                                         */
+  /* Rendering strategies:                                               */
   /*  - `service` layers: hosted FeatureServer → native FeatureLayer.    */
+  /*  - `wms` layers: WMS service (e.g. DWD wind) → native WMSLayer.     */
   /*  - `url` layers: large GeoJSON rendered via vector tiling.          */
   /*  - `data` layers: small GeoJSON rendered as individual graphics.    */
   /* ---------------------------------------------------------------- */
@@ -582,6 +612,27 @@ export function WeatherWiseMap({
               fl.renderer = { type: "simple", symbol } as any;
             });
           }
+        } else {
+          existing.visible = visible;
+        }
+      } else if (layer.wms) {
+        // WMS service (e.g. DWD GeoServer wind barbs) → native WMSLayer.
+        const map = view.map;
+        const existing = wmsLayersRef.current[layer.id];
+        if (!existing) {
+          if (!visible) continue;
+          const wms = new WMSLayer({
+            url: layer.wms.url,
+            title: layer.label,
+            version: layer.wms.version ?? "1.3.0",
+            sublayers: [{ name: layer.wms.sublayer }],
+            customLayerParameters: layer.wms.style
+              ? { styles: layer.wms.style }
+              : undefined,
+            imageTransparency: true,
+          });
+          map.add(wms);
+          wmsLayersRef.current[layer.id] = wms;
         } else {
           existing.visible = visible;
         }
@@ -689,14 +740,113 @@ export function WeatherWiseMap({
     const view = viewRef.current;
     if (view) view.goTo({ zoom: (view.zoom ?? 14) - 1 });
   };
-  const handleGoToStudyArea = () => {
+
+  /**
+   * Toggle live user-location tracking. When enabled, the browser's
+   * geolocation watch streams position updates and the map follows the user
+   * (Google Maps-style blue dot + accuracy circle). Clicking again stops the
+   * watch and removes the marker.
+   */
+  const handleToggleLiveLocation = () => {
     const view = viewRef.current;
-    if (view) {
-      view.goTo({
-        center: [STUDY_AREA.center[0], STUDY_AREA.center[1]],
-        zoom: STUDY_AREA.zoom,
-      });
+    if (!view) return;
+
+    if (liveLocation) {
+      // Turn off.
+      if (locationWatchRef.current != null) {
+        navigator.geolocation.clearWatch(locationWatchRef.current);
+        locationWatchRef.current = null;
+      }
+      if (locationGraphicRef.current) {
+        view.graphics.remove(locationGraphicRef.current);
+        locationGraphicRef.current = null;
+      }
+      if (locationAccuracyRef.current) {
+        view.graphics.remove(locationAccuracyRef.current);
+        locationAccuracyRef.current = null;
+      }
+      setLiveLocation(false);
+      return;
     }
+
+    if (!("geolocation" in navigator)) {
+      console.warn("[map] Geolocation is not supported by this browser.");
+      return;
+    }
+
+    // Turn on: start watching the user's position.
+    setLiveLocation(true);
+    locationWatchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { longitude, latitude, accuracy } = pos.coords;
+        const point = new Point({
+          x: longitude,
+          y: latitude,
+          spatialReference: { wkid: 4326 },
+        });
+
+        // Create (or update) the blue dot + accuracy circle graphic.
+        if (!locationGraphicRef.current) {
+          locationGraphicRef.current = new Graphic({
+            geometry: point,
+            symbol: {
+              type: "simple-marker",
+              style: "circle",
+              size: 14,
+              color: "#2563eb",
+              outline: { color: "#ffffff", width: 3 },
+            } as any,
+          });
+          view.graphics.add(locationGraphicRef.current);
+        } else {
+          locationGraphicRef.current.geometry = point;
+        }
+
+        // Accuracy circle (radius in metres).
+        if (locationAccuracyRef.current) {
+          locationAccuracyRef.current.geometry = new Circle({
+            center: [longitude, latitude],
+            radius: accuracy,
+            radiusUnit: "meters",
+          });
+        } else {
+          locationAccuracyRef.current = new Graphic({
+            geometry: new Circle({
+              center: [longitude, latitude],
+              radius: accuracy,
+              radiusUnit: "meters",
+            }),
+            symbol: {
+              type: "simple-fill",
+              color: [37, 99, 235, 0.15],
+              outline: { color: [37, 99, 235, 0.5], width: 1 },
+            } as any,
+          });
+          view.graphics.add(locationAccuracyRef.current);
+        }
+
+        // Follow the user.
+        view.goTo({ center: point, zoom: Math.max(view.zoom ?? 15, 15) });
+      },
+      (err) => {
+        console.warn("[map] Geolocation error:", err.message);
+        // Stop tracking on a hard error (e.g. permission denied).
+        if (locationWatchRef.current != null) {
+          navigator.geolocation.clearWatch(locationWatchRef.current);
+          locationWatchRef.current = null;
+        }
+        if (locationGraphicRef.current) {
+          view.graphics.remove(locationGraphicRef.current);
+          locationGraphicRef.current = null;
+        }
+        if (locationAccuracyRef.current) {
+          view.graphics.remove(locationAccuracyRef.current);
+          locationAccuracyRef.current = null;
+        }
+        setLiveLocation(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
   };
 
   if (mapError) {
@@ -757,14 +907,26 @@ export function WeatherWiseMap({
         </button>
         <button
           type="button"
-          onClick={handleGoToStudyArea}
-          aria-label="Return to Münster study area"
-          title="Return to study area"
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-panel hover:bg-slate-50"
+          onClick={handleToggleLiveLocation}
+          aria-label={liveLocation ? "Turn off live location" : "Show live location"}
+          title={liveLocation ? "Turn off live location" : "Show live location"}
+          aria-pressed={liveLocation}
+          className={cn(
+            "flex h-10 w-10 items-center justify-center rounded-lg border shadow-panel transition-colors",
+            liveLocation
+              ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+          )}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2" />
             <circle cx="12" cy="12" r="3" fill="currentColor" />
+            <path
+              d="M12 2v3M12 19v3M2 12h3M19 12h3"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2" />
           </svg>
         </button>
       </div>

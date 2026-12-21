@@ -76,6 +76,7 @@ export default function App() {
         {/* ---------------------------------------------------------- */}
         <div className="md:hidden">
           <BottomSheet
+            active={!!originPosition && !!destinationPosition}
             summary={
               <span className="flex items-center gap-2">
                 <span className="text-xs text-slate-500">Scenario</span>

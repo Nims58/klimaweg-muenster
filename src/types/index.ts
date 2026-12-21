@@ -24,8 +24,9 @@ export interface Place {
  * - "cool": hot & sunny, prefer shade
  * - "grip": rainy, prefer suitable surfaces
  * - "flood": heavy rain, avoid mapped hazard areas
+ * - "wind": windy, prefer sheltered / wind-optimised routing
  */
-export type ScenarioId = "fastest" | "cool" | "grip" | "flood";
+export type ScenarioId = "fastest" | "cool" | "grip" | "flood" | "wind";
 
 /* ------------------------------------------------------------------ */
 /* Routes                                                              */
@@ -43,6 +44,8 @@ export interface EnvironmentalIndicators {
   surfaceScore?: number;
   /** Share of the route intersecting mapped heavy-rain hazards, 0–1 (Flood-Aware). */
   hazardExposure?: number;
+  /** Share of the route exposed to wind, 0–1 (Wind-Aware). */
+  windExposure?: number;
 }
 
 export type RouteKind = "standard" | "weather-adapted";
@@ -84,7 +87,8 @@ export interface Route {
 export type LayerId =
   | "bicycle-network"
   | "buildings"
-  | "green-infrastructure";
+  | "green-infrastructure"
+  | "wind";
 
 export interface MapLayer {
   id: LayerId;
@@ -110,6 +114,20 @@ export interface MapLayer {
    * dataset). Takes precedence over `url` when both are set.
    */
   service?: string;
+  /**
+   * URL of a WMS service (e.g. DWD GeoServer). Rendered as a native
+   * `WMSLayer` with the given sublayer name and style. Takes precedence
+   * over `url` when both are set.
+   */
+  wms?: {
+    url: string;
+    /** WMS sublayer name (the `Name` from GetCapabilities). */
+    sublayer: string;
+    /** Optional WMS style name. */
+    style?: string;
+    /** Optional WMS version (default "1.3.0"). */
+    version?: string;
+  };
   /**
    * Async data source for dynamic layers (e.g. live sensor data fetched
    * from an external API). Called when the layer is first shown; the

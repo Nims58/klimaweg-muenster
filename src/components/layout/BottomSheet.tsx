@@ -16,17 +16,33 @@ type SheetState = "collapsed" | "expanded";
 export function BottomSheet({
   children,
   summary,
+  active,
 }: {
   children: React.ReactNode;
   /** Compact summary shown in the collapsed bar. */
   summary?: React.ReactNode;
+  /**
+   * When true (e.g. once origin and destination are set), the sheet
+   * auto-expands to half the screen so the map route stays visible above it.
+   */
+  active?: boolean;
 }) {
   const [state, setState] = useState<SheetState>("collapsed");
   const contentRef = useRef<HTMLDivElement>(null);
+  const prevActiveRef = useRef(false);
 
   const toggle = useCallback(() => {
     setState((s) => (s === "collapsed" ? "expanded" : "collapsed"));
   }, []);
+
+  // Auto-expand to half screen when a route becomes active, so the map stays
+  // visible above the sheet and the user can watch the route appear.
+  useEffect(() => {
+    if (active && !prevActiveRef.current) {
+      setState("expanded");
+    }
+    prevActiveRef.current = !!active;
+  }, [active]);
 
   // Close on Escape when expanded (keyboard accessibility).
   useEffect(() => {
@@ -49,11 +65,11 @@ export function BottomSheet({
         "pb-[env(safe-area-inset-bottom)]",
       )}
     >
-      {/* Sheet surface */}
+      {/* Sheet surface — expanded caps at half the screen so the map stays visible */}
       <div
         className={cn(
-          "flex max-h-[85dvh] flex-col rounded-t-2xl border border-slate-200 bg-white shadow-float transition-[max-height] duration-300 ease-out",
-          expanded ? "max-h-[85dvh]" : "max-h-[76px]",
+          "flex max-h-[50dvh] flex-col rounded-t-2xl border border-slate-200 bg-white shadow-float transition-[max-height] duration-300 ease-out",
+          expanded ? "max-h-[50dvh]" : "max-h-[76px]",
         )}
       >
         {/* Drag handle / toggle bar */}

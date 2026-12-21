@@ -35,9 +35,20 @@ export function clampShadeHour(hour: number): number {
   return Math.min(MAX_SHADE_HOUR, Math.max(MIN_SHADE_HOUR, Math.round(hour)));
 }
 
-/** Current hour clamped to the available shade range (for the default selector). */
+/**
+ * Current hour rounded to the nearest hour boundary at :30, clamped to the
+ * available shade range (for the default selector).
+ *
+ * The hourly shade rasters are one-hour snapshots, so we round the current
+ * time to the nearest whole hour to pick the most representative snapshot:
+ *   - 10:30–11:29 → 11:00
+ *   - 11:30–12:29 → 12:00
+ *   - etc.
+ */
 export function getDefaultShadeHour(): number {
-  return clampShadeHour(new Date().getHours());
+  const now = new Date();
+  const hour = now.getHours() + now.getMinutes() / 60;
+  return clampShadeHour(Math.round(hour));
 }
 
 /** WGS84 → UTM zone 32 (EPSG:25832) for accurate meter distances. */

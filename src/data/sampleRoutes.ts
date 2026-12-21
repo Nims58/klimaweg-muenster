@@ -47,7 +47,11 @@ function buildWeatherRoute(scenarioId: ScenarioId): Route {
         ? "Route adapted for hot & sunny conditions (shade)."
         : scenarioId === "grip"
           ? "Route adapted for rainy conditions (surface suitability)."
-          : "Route adapted for heavy rainfall (hazard avoidance).",
+          : scenarioId === "flood"
+            ? "Route adapted for heavy rainfall (hazard avoidance)."
+            : scenarioId === "wind"
+              ? "Route adapted for windy conditions (wind exposure)."
+              : "Route adapted for weather conditions.",
   };
 
   const indicators =
@@ -57,7 +61,9 @@ function buildWeatherRoute(scenarioId: ScenarioId): Route {
         ? { surfaceScore: 87 }
         : scenarioId === "flood"
           ? { hazardExposure: 0.04 }
-          : {};
+          : scenarioId === "wind"
+            ? { windExposure: 0.22 }
+            : {};
 
   const explanation: Route["explanation"] = {
     fastest: {
@@ -90,6 +96,13 @@ function buildWeatherRoute(scenarioId: ScenarioId): Route {
         // "Only about 4% of this route intersects mapped hazard areas.",
         "Stays on higher ground where possible.",
         "Avoids the low-lying section near the Aasee south bank.",
+      ],
+    },
+    wind: {
+      title: "Reduced wind exposure",
+      bullets: [
+        "Prefers sheltered streets and tree-lined sections.",
+        "Reduces headwind exposure compared with the direct route.",
       ],
     },
   };

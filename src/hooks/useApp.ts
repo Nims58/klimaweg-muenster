@@ -22,6 +22,7 @@ export const DEFAULT_LAYER_VISIBILITY: Record<LayerId, boolean> = {
   "bicycle-network": false,
   "green-infrastructure": false,
   buildings: false,
+  wind: false,
 };
 
 export interface AppState {
@@ -33,13 +34,20 @@ export interface AppState {
   layerVisibility: Record<LayerId, boolean>;
 }
 
-const INITIAL_STATE: AppState = {
-  origin: null,
-  destination: null,
-  scenario: "fastest",
-  hour: getDefaultShadeHour(),
-  layerVisibility: DEFAULT_LAYER_VISIBILITY,
-};
+/**
+ * Build the initial app state. The default shade hour is computed at call
+ * time (not module load) so it reflects the current time — important for
+ * both the first render and the "Reset to defaults" action.
+ */
+function buildInitialState(): AppState {
+  return {
+    origin: null,
+    destination: null,
+    scenario: "fastest",
+    hour: getDefaultShadeHour(),
+    layerVisibility: DEFAULT_LAYER_VISIBILITY,
+  };
+}
 
 /**
  * Convert a BrouterRoute into the app's Route type for the active scenario.
@@ -56,8 +64,8 @@ function brouterToRoute(
     fastest: {
       title: "Standard route",
       bullets: [
-        "Computed by BRouter using the fastbike profile, which favours fast, bike-friendly roads.",
-        "No weather considerations — it is a general-purpose cycling route, not necessarily the absolute fastest between two points.",
+        "Computed by BRouter using the fastbike profile - favours fast, bike-friendly roads.",
+        "No weather considerations - a general-purpose cycling route, not the absolute fastest between two points.",
       ],
     },
     cool: {
@@ -85,6 +93,13 @@ function brouterToRoute(
       bullets: [
         "Uses the safety profile which avoids exposed sections.",
         "Flood hazard mapping is a future backend feature.",
+      ],
+    },
+    wind: {
+      title: "Wind-aware routing",
+      bullets: [
+        "Uses the fastbike profile as a placeholder for wind-aware routing.",
+        "Wind exposure analysis is a future backend feature.",
       ],
     },
   };
@@ -131,7 +146,7 @@ function brouterToRoute(
  * so the UI remains fully usable.
  */
 export function useApp() {
-  const [state, setState] = useState<AppState>(INITIAL_STATE);
+  const [state, setState] = useState<AppState>(buildInitialState);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [isUsingBrouter, setIsUsingBrouter] = useState(false);
@@ -168,7 +183,7 @@ export function useApp() {
   }, []);
 
   const reset = useCallback(() => {
-    setState(INITIAL_STATE);
+    setState(buildInitialState());
   }, []);
 
   /* ------------------------------------------------------------------ */

@@ -15,7 +15,7 @@ export interface WeatherScenario {
   /** Short one-line description shown on the scenario card. */
   description: string;
   /** Icon name (lucide-react) rendered by the UI. */
-  icon: "route" | "sun" | "rain" | "flood";
+  icon: "route" | "sun" | "rain" | "flood" | "wind";
   /** Tailwind classes for the selected state accent. */
   accent: {
     bg: string;
@@ -39,7 +39,7 @@ export const WEATHER_SCENARIOS: WeatherScenario[] = [
   },
   {
     id: "cool",
-    title: "Cool Route",
+    title: "Shade-Aware Route",
     subtitle: "Hot & sunny",
     description: "Prefers routes with more shade from buildings and trees.",
     icon: "sun",
@@ -47,6 +47,18 @@ export const WEATHER_SCENARIOS: WeatherScenario[] = [
       bg: "bg-amber-50",
       border: "border-amber-500",
       text: "text-amber-700",
+    },
+  },
+  {
+    id: "wind",
+    title: "Wind-Aware Route",
+    subtitle: "Windy",
+    description: "Prefers sheltered routes that reduce wind exposure.",
+    icon: "wind",
+    accent: {
+      bg: "bg-teal-50",
+      border: "border-teal-500",
+      text: "text-teal-700",
     },
   },
   // Rain-shade (grip) and Flood-Aware (flood) scenarios are not implemented

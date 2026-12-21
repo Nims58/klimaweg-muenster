@@ -10,6 +10,7 @@
  *   - "cool"    → trekking  (slower, more scenic / shaded paths)
  *   - "grip"    → fastbike  (prefers smooth, suitable surfaces)
  *   - "flood"   → safety    (avoids hazardous / exposed sections)
+ *   - "wind"    → fastbike  (wind-aware routing; profile is a placeholder)
  *
  * The BRouter server must be started separately (see README.md).
  * If the server is unreachable, the caller should fall back to mock data.
@@ -35,6 +36,7 @@ const SCENARIO_PROFILE: Record<ScenarioId, string> = {
   cool: "trekking",
   grip: "fastbike",
   flood: "safety",
+  wind: "fastbike",
 };
 
 /** Raw GeoJSON feature returned by BRouter for a single route. */

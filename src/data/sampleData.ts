@@ -42,6 +42,19 @@ export const MAP_LAYERS: MapLayer[] = [
     geometryType: "polygon",
     legend: { type: "polygon", color: "#cbd5e1" },
   },
+  {
+    id: "wind",
+    label: "Wind direction",
+    description: "10 m wind barbs (DWD ICON)",
+    isPlaceholder: false,
+    wms: {
+      url: "https://maps.dwd.de/geoserver/ows",
+      sublayer: "dwd:Icon_reg025_fd_sl_UV10M",
+      style: "icon_reg025_fd_sl_uv10m_wmc_windbarbs",
+      version: "1.3.0",
+    },
+    legend: { type: "point", color: "#0ea5e9" },
+  },
 ];
 
 export function getLayerById(id: string): MapLayer | undefined {

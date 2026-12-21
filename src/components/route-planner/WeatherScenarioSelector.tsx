@@ -1,4 +1,4 @@
-import { Check, CloudRain, Route, Sun, Waves } from "lucide-react";
+import { Check, CloudRain, Route, Sun, Waves, Wind } from "lucide-react";
 import type { ScenarioId } from "@/types";
 import { WEATHER_SCENARIOS, type WeatherScenario } from "@/data/weatherScenarios";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ const ICONS: Record<WeatherScenario["icon"], typeof Route> = {
   sun: Sun,
   rain: CloudRain,
   flood: Waves,
+  wind: Wind,
 };
 
 interface WeatherScenarioSelectorProps {
@@ -28,6 +29,9 @@ export function WeatherScenarioSelector({ value, onChange }: WeatherScenarioSele
       {WEATHER_SCENARIOS.map((scenario) => {
         const selected = scenario.id === value;
         const Icon = ICONS[scenario.icon];
+        // Standard Route spans the full width; the weather-aware routes
+        // (Shade-Aware, Wind-Aware) sit in a 2-column row below it.
+        const fullWidth = scenario.id === "fastest";
         return (
           <button
             key={scenario.id}
@@ -37,6 +41,7 @@ export function WeatherScenarioSelector({ value, onChange }: WeatherScenarioSele
             onClick={() => onChange(scenario.id)}
             className={cn(
               "group relative flex min-h-[92px] flex-col rounded-xl border p-3 text-left transition-all",
+              fullWidth && "col-span-2",
               selected
                 ? cn(scenario.accent.border, scenario.accent.bg, "shadow-sm ring-1", scenario.accent.border)
                 : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",

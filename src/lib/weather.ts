@@ -204,7 +204,8 @@ function mapWwCode(ww: number): { condition: string; description: string; icon: 
  * proactively recommend a route:
  *   - Thunderstorm / heavy rain → Flood-Aware
  *   - Rain / drizzle            → Rain-shade (grip)
- *   - Hot & sunny               → Cool Route
+ *   - Hot & sunny               → Shade-Aware (cool)
+ *   - Strong wind               → Wind-Aware
  *   - Otherwise                 → Standard Route
  */
 export function suggestScenario(weather: CurrentWeather): ScenarioId {
@@ -214,5 +215,6 @@ export function suggestScenario(weather: CurrentWeather): ScenarioId {
   if (main.includes("thunderstorm")) return "flood";
   if (main.includes("rain") || main.includes("drizzle")) return "grip";
   if (temp >= 25 && (main.includes("clear") || main.includes("clouds"))) return "cool";
+  if (weather.windSpeed >= 8) return "wind";
   return "fastest";
 }
