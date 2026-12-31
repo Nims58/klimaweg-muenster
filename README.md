@@ -1,10 +1,28 @@
-# WeatherWise Cycling — Münster
+# KlimaWeg Münster — WeatherWise Cycling
 
-A weather-adaptive bicycle route-planning WebGIS for central Münster, North Rhine-Westphalia, Germany.
+**Climate-adaptive bicycle routing for Münster: choose your weather, compare your routes, ride smarter.**
 
-**Choose your weather conditions. Compare your routes. Make a more informed cycling decision.**
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![ArcGIS](https://img.shields.io/badge/ArcGIS_Maps_SDK-5-2C7AC3?logo=esri&logoColor=white)
+![BRouter](https://img.shields.io/badge/Routing-BRouter_(OSM)-4CAF50)
+![Status](https://img.shields.io/badge/status-research_prototype-orange)
 
-This is a research prototype for an MSc Geoinformatics course project. Route geometries and distances are computed in real time by the **BRouter** routing engine (OSM-based). Environmental indicators (shade, surface, hazard) are illustrative placeholders pending a future geospatial analysis backend.
+A weather-adaptive bicycle route-planning WebGIS for central Münster, North Rhine-Westphalia, Germany — developed for the MSc Geoinformatics course *Geoinformation in Society* at the University of Münster.
+
+Most routing apps optimise for one thing: speed. KlimaWeg asks a different question — **which route is best for today's weather?** On a hot summer day that may be the shaded route under tree canopy; on a windy or wet day, the route sheltered by buildings with better grip and lower slip/flood risk.
+
+## Highlights
+
+- **Scenario-based routing** — compare fastest, cool (shade-seeking), grip (wet-weather) and flood-aware route alternatives side by side
+- **Real routing, real data** — route geometries and distances computed in real time by the **BRouter** engine on OpenStreetMap data; OSM bicycle network (2,769 features), NDVI-derived tree canopy (826 features) and ~54k building footprints served as GeoJSON layers
+- **Modern WebGIS stack** — React 19 + TypeScript, Vite, Tailwind CSS, ArcGIS Maps SDK for JavaScript
+- **Graceful fallback** — if the local BRouter server is offline, the app shows illustrative sample routes with a clear notice instead of failing
+
+## Project status
+
+Research prototype in active development. Routing is live; environmental indicators (shade, surface, hazard) are currently illustrative placeholders, with a geospatial analysis backend planned — see the open issues for the roadmap (cool/wind/slip-risk route models, DWD weather-alert integration, route-comparison dashboard, user testing).
 
 ---
 
